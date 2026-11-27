@@ -17,6 +17,7 @@ import {
   VERSION,
 } from "@isodiagrammer/core";
 import { nodeIconProvider } from "./icons.ts";
+import { IconsUsageError, importCommand, listCommand } from "./icons-cmd.ts";
 
 const HELP = `isodiagram ${VERSION} — isometric infrastructure diagrams from YAML
 
@@ -27,6 +28,11 @@ Usage:
                                     Pin every auto-placed node: write its computed at: into
                                     the file (comments and formatting are kept)
   isodiagram schema                 Print the DSL JSON Schema (for VS Code yaml.schemas)
+  isodiagram icons import <aws|azure|gcp|generic|auto> <download.zip|folder> -o <dir> [--name <n>]
+                                    Turn your own vendor icon download into a pack folder
+  isodiagram icons list <pack> [--search <text>]
+                                    List icon ids in builtin:fontawesome-free, builtin:kubernetes,
+                                    a folder or a pack.json
 
 Options:
   -o, --output <path>   Output file; format from extension (.svg or .png)
@@ -34,7 +40,7 @@ Options:
       --theme <name>    Override settings.theme
   -w, --watch           Re-render when the input file changes
       --icon-pack <n=src> Add or override an icon pack (repeatable): a folder, a
-                          pack.json path/URL, or builtin:fontawesome-free
+                          pack.json path/URL, or builtin:fontawesome-free|kubernetes
       --format <fmt>    Diagnostics format for validate: text (default) or json
       --stdout          freeze: print the result instead of rewriting the file
   -h, --help            Show this help
@@ -56,6 +62,8 @@ export async function main(argv: string[]): Promise<number> {
       format: { type: "string" },
       stdout: { type: "boolean" },
       "icon-pack": { type: "string", multiple: true },
+      name: { type: "string" },
+      search: { type: "string" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -145,6 +153,19 @@ export async function main(argv: string[]): Promise<number> {
         timer = setTimeout(() => void once().catch((e: Error) => err(e.message)), 100);
       });
       return new Promise<number>(() => {});
+    }
+
+    case "icons": {
+      const [sub, ...args] = files;
+      try {
+        if (sub === "import")
+          return await importCommand(args[0], args[1], values.output, values.name, err);
+        if (sub === "list") return await listCommand(args[0], values.search, out);
+      } catch (e) {
+        if (e instanceof IconsUsageError) throw new UsageError(e.message);
+        throw e;
+      }
+      throw new UsageError("icons needs a subcommand: import or list");
     }
 
     default:

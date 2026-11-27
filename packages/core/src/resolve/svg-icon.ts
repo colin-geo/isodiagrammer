@@ -289,6 +289,25 @@ function serialize(el: Clean, recolor: string | undefined): string {
   return `<${el.name}${attrs}>${el.children.map((c) => serialize(c, recolor)).join("")}</${el.name}>`;
 }
 
+/** Drop ids nothing refers to (editor exports are full of them), keeping output small. */
+function pruneIds(roots: Clean[]) {
+  const refs = new Set<string>();
+  const collect = (el: Clean) => {
+    for (const [k, v] of el.attrs) {
+      if (k === "href" && v.startsWith("#")) refs.add(v.slice(1));
+      for (const m of v.matchAll(/url\(#([^)]+)\)/g)) refs.add(m[1] as string);
+    }
+    el.children.forEach(collect);
+  };
+  const prune = (el: Clean) => {
+    const id = el.attrs.get("id");
+    if (id !== undefined && !refs.has(id)) el.attrs.delete("id");
+    el.children.forEach(prune);
+  };
+  roots.forEach(collect);
+  roots.forEach(prune);
+}
+
 const num = (s: string | undefined) => {
   const v = Number.parseFloat(s ?? "");
   return Number.isFinite(v) && v > 0 ? v : undefined;
@@ -333,6 +352,7 @@ export function parseSvgIcon(text: string, opts: ParseSvgOptions = {}): LoadedIc
     .map((c) => rebuild(c, css, inherited, paint))
     .filter((c): c is Clean => !!c);
   if (children.length === 0) return undefined;
+  pruneIds(children);
 
   const detected = !paint.complex && paint.colors.size <= 1;
   const monochrome = opts.monochrome ?? detected;

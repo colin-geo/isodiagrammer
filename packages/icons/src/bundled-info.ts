@@ -9,6 +9,13 @@ export const BUNDLED_INFO = {
     attribution: "Icons by Fonticons, Inc., CC BY 4.0",
     homepage: "https://fontawesome.com",
   },
+  kubernetes: {
+    name: "Kubernetes icons",
+    version: "f9a2228",
+    license: "Apache-2.0",
+    attribution: "Kubernetes icons by The Kubernetes Authors, Apache-2.0",
+    homepage: "https://github.com/kubernetes/community/tree/master/icons",
+  },
 } satisfies Record<string, IconPackInfo>;
 
 export type BundledPackName = keyof typeof BUNDLED_INFO;

@@ -151,3 +151,17 @@ resources:
     );
   });
 });
+
+describe("bundled Kubernetes icons", () => {
+  test("multi-colour icons by category/kind/name, with short aliases", async () => {
+    const k8s = await bundledPack("kubernetes");
+    const pod = await k8s?.load("resources/unlabeled/pod");
+    expect(pod?.monochrome).toBe(false);
+    expect(pod?.body).toContain("#326ce5");
+    expect(await k8s?.load("resources/pod")).toEqual(pod); // alias → unlabeled
+    expect(await k8s?.load("control-plane/api")).toBeDefined(); // only a labeled one exists
+    const list = (await k8s?.list()) ?? [];
+    expect(list).toHaveLength(76);
+    expect(list.find((e) => e.id === "resources/unlabeled/deploy")?.tags).toContain("deployment");
+  });
+});

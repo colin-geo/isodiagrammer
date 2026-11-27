@@ -4,10 +4,11 @@
  */
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { type IconPack, type IconProvider, imageIcon, mimeForPath } from "@isodiagrammer/core";
+import { type IconProvider, imageIcon, mimeForPath } from "@isodiagrammer/core";
 import {
   bundledPack,
   iconFromFile,
+  type ListablePack,
   manifestPack,
   packFromFiles,
   parseManifest,
@@ -18,7 +19,7 @@ async function fetchBytes(url: string | URL): Promise<Uint8Array | undefined> {
   return res.ok ? new Uint8Array(await res.arrayBuffer()) : undefined;
 }
 
-async function listFiles(dir: string): Promise<string[]> {
+export async function listFiles(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
   return entries
     .filter((e) => e.isFile())
@@ -33,7 +34,7 @@ const readUnder = (dir: string) => async (file: string) => {
   }
 };
 
-async function openPack(src: string, baseDir: string): Promise<IconPack | undefined> {
+export async function openPack(src: string, baseDir: string): Promise<ListablePack | undefined> {
   if (src.startsWith("builtin:")) return bundledPack(src.slice("builtin:".length));
   if (/^https?:\/\//.test(src)) {
     const url = new URL(src.endsWith("/") ? `${src}pack.json` : src);

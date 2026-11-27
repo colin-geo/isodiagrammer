@@ -70,6 +70,17 @@ describe("parseSvgIcon", () => {
     expect(icon?.monochrome).toBe(false);
   });
 
+  test("ids nothing refers to are dropped", () => {
+    const icon = parseSvgIcon(
+      svg(
+        '<g id="layer1"><path id="path3055" d="M0 0" fill="url(#g)"/></g><linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient>',
+      ),
+    );
+    expect(icon?.body).toBe(
+      '<g><path d="M0 0" fill="url(#g)"/></g><linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient>',
+    );
+  });
+
   test("width/height stand in for a missing viewBox", () => {
     expect(parseSvgIcon(svg('<path d="M0 0"/>', 'width="32px" height="16"'))?.viewBox).toBe(
       "0 0 32 16",

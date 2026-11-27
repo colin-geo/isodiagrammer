@@ -18,3 +18,12 @@ export {
   parseManifest,
   type ReadFile,
 } from "./pack.ts";
+export {
+  detectVendor,
+  type ImportResult,
+  importIcons,
+  slug,
+  VENDORS,
+  type Vendor,
+} from "./vendor.ts";
+export { type FileMap, stripCommonRoot, unzipFiles, ZIP_LIMITS } from "./zip.ts";

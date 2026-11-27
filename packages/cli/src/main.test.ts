@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { strToU8, zipSync } from "fflate";
 import { describe, expect, test } from "vitest";
 
 const run = promisify(execFile);
@@ -149,5 +150,38 @@ resources:
     expect(svg).toContain("<metadata>Icons: Font Awesome Free");
 
     expect((await cli("validate", file, "--icon-pack", "bad")).code).toBe(2);
+  });
+
+  test("icons import turns a vendor zip into a pack; icons list shows its ids", async () => {
+    const dir = tmp();
+    const icon = (c: string) =>
+      strToU8(`<svg viewBox="0 0 4 4"><path fill="${c}" d="M0 0h4v4z"/></svg>`);
+    writeFileSync(
+      join(dir, "Asset-Package.zip"),
+      zipSync({
+        "Asset-Package/Architecture-Service-Icons_07312024/Arch_Compute/64/Arch_Amazon-EC2_64.svg":
+          icon("#ed7100"),
+        "Asset-Package/Architecture-Service-Icons_07312024/Arch_Compute/16/Arch_Amazon-EC2_16.svg":
+          icon("#000"),
+      }),
+    );
+    const out = join(dir, "aws");
+    const r = await cli("icons", "import", "auto", join(dir, "Asset-Package.zip"), "-o", out);
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("imported 1 aws icons");
+    const manifest = JSON.parse(readFileSync(join(out, "pack.json"), "utf8"));
+    expect(manifest.name).toBe("AWS Architecture Icons");
+    expect(manifest.icons["service/ec2"].file).toBe("service/ec2.svg");
+    expect(readFileSync(join(out, "service/ec2.svg"), "utf8")).toContain("#ed7100");
+
+    const list = await cli("icons", "list", join(out, "pack.json"));
+    expect(list.stdout).toMatch(/^service\/ec2\t/);
+    const k8s = await cli("icons", "list", "builtin:kubernetes", "--search", "pod");
+    expect(k8s.stdout.split("\n")[0]).toMatch(/^resources\/labeled\/pod\t/);
+
+    // Refuses to scatter files into a folder that has other things in it.
+    expect(
+      (await cli("icons", "import", "aws", join(dir, "Asset-Package.zip"), "-o", dir)).code,
+    ).toBe(2);
   });
 });
