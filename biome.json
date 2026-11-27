@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/coverage", "!**/*.md", "!**/*.yaml", "!**/__golden__"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/coverage",
+      "!**/*.md",
+      "!**/*.yaml",
+      "!**/__golden__",
+      "!packages/icons/packs"
+    ]
   },
   "formatter": {
     "enabled": true,

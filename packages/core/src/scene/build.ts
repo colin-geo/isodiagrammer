@@ -7,7 +7,7 @@
 import type { Placed, Placement } from "../layout/place.ts";
 import type { RoutedLink } from "../layout/route.ts";
 import { shade } from "../resolve/color.ts";
-import type { LoadedIcon } from "../resolve/icons.ts";
+import type { IconPackInfo, LoadedIcon } from "../resolve/icons.ts";
 import type { GroupModel, IconUse, Model, ResourceModel, Vec2 } from "../resolve/resolve.ts";
 import { depthOrder } from "./depth.ts";
 import {
@@ -77,6 +77,8 @@ export interface Scene {
   theme: Theme;
   items: SceneItem[];
   symbols: Map<string, LoadedIcon>;
+  /** attributions for the icon packs used */
+  credits: IconPackInfo[];
   bounds: Bounds;
 }
 
@@ -363,6 +365,7 @@ export function buildScene(
     theme,
     items: ordered.map((o) => o.it),
     symbols: model.icons,
+    credits: model.credits,
     bounds,
   };
 }

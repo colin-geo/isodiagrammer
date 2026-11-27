@@ -28,6 +28,21 @@ links:
 
 Links route around boxes automatically and keep their arrowheads on sides you can see. Steer them with `via:` waypoints and `fromSide`/`toSide` (`left`, `right`, `back-left`, `back-right`, as seen on screen). Set the overall flow with `settings: { layout: { direction: down } }`.
 
+**Icons** come from packs. Declare a pack once and use `name:id` wherever an icon goes:
+
+```yaml
+icons:
+  packs:
+    fa: builtin:fontawesome-free   # bundled: Font Awesome Free (CC BY 4.0)
+    acme: ./icons/acme             # a folder of SVG/PNG files (id = path without extension)
+    corp: https://example.com/icons/pack.json
+resources:
+  db: { type: database, icon: fa:solid/database }
+  vm: { icon: { src: acme:aws/ec2, faces: [top, left] } }
+```
+
+Single-colour SVG icons are recoloured with the resource colour or `icon.color`; multi-colour icons keep their colours. Exported SVGs credit the packs they use in `<metadata>`. A pack can also be a `pack.json` with `{ name, version, license, attribution, homepage, icons: { id: { file, tags?, monochrome? } } }`.
+
 More in [`examples/`](examples/).
 
 ## Web editor
@@ -47,6 +62,7 @@ isodiagram render arch.yaml -o arch.png --scale 2 --theme dark
 isodiagram render arch.yaml -o arch.svg --watch
 isodiagram validate arch.yaml                # exit 1 on errors; --format json for CI
 isodiagram freeze arch.yaml                  # write every computed position as at: (--stdout to preview)
+isodiagram render arch.yaml -o arch.svg --icon-pack acme=./icons   # add or override a pack
 isodiagram schema > isodiagram.schema.json   # editor autocomplete
 ```
 
@@ -79,6 +95,7 @@ pnpm e2e         # Playwright end-to-end tests (CHROMIUM_PATH=/usr/bin/chromium 
 |---|---|
 | `packages/core` | Framework-free engine: parse → resolve → layout → scene → SVG, plus YAML edit operations |
 | `packages/core/src/__golden__` | Committed SVG/diagnostic snapshots of every example: review changes in diffs |
+| `packages/icons` | Icon pack format and loaders, plus the bundled packs (`pnpm --filter @isodiagrammer/icons build:packs` regenerates them from the pinned upstream packages) |
 | `packages/cli` | The `isodiagram` command |
 | `packages/web` | The web editor (Svelte 5 + Vite) |
 | `examples/` | Example diagrams (also the golden-test fixtures) |

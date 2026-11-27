@@ -1,0 +1,22 @@
+{
+  "name": "@isodiagrammer/icons",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Icon pack format, loaders and bundled packs for Isometric Diagrammer",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "build:packs": "node scripts/build-packs.ts"
+  },
+  "dependencies": {
+    "@isodiagrammer/core": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@fortawesome/fontawesome-free": "7.3.1",
+    "@types/node": "^26.6.11"
+  }
+}

@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -45,7 +45,7 @@ describe("isodiagram CLI", () => {
     expect(readFileSync(out).subarray(1, 4).toString()).toBe("PNG");
   });
 
-  test("local icon files are embedded", async () => {
+  test("local icon files are embedded (SVGs as recolourable symbols)", async () => {
     const dir = tmp();
     writeFileSync(
       join(dir, "logo.svg"),
@@ -55,7 +55,9 @@ describe("isodiagram CLI", () => {
     const r = await cli("render", join(dir, "d.yaml"), "-o", join(dir, "d.svg"));
     expect(r.code).toBe(0);
     expect(r.stderr).not.toContain("W_ICON_NOT_FOUND");
-    expect(readFileSync(join(dir, "d.svg"), "utf8")).toContain("data:image/svg+xml;base64,");
+    expect(readFileSync(join(dir, "d.svg"), "utf8")).toContain(
+      '<symbol id="icon-0" viewBox="0 0 1 1" overflow="visible"><g fill="currentColor"><rect width="1" height="1"/></g></symbol>',
+    );
   });
 
   test("validate: exit 0 for valid files, 1 with file:line:col diagnostics otherwise", async () => {
@@ -116,5 +118,36 @@ describe("isodiagram CLI", () => {
     expect((await cli("render", join(EXAMPLES, "pinned.yaml"), "-o", "x.gif")).code).toBe(2);
     expect((await cli("frobnicate")).code).toBe(2);
     expect((await cli("validate", "/no/such/file.yaml")).code).toBe(2);
+  });
+
+  test("icon packs: bundled, a folder next to the diagram, and --icon-pack", async () => {
+    const dir = tmp();
+    mkdirSync(join(dir, "icons/aws"), { recursive: true });
+    writeFileSync(
+      join(dir, "icons/aws/ec2.svg"),
+      '<svg viewBox="0 0 8 8"><path fill="#ff9900" d="M0 0h8v8z"/></svg>',
+    );
+    const file = join(dir, "d.yaml");
+    writeFileSync(
+      file,
+      `version: 1
+icons:
+  packs: { fa: builtin:fontawesome-free, mine: ./icons }
+resources:
+  db: { icon: fa:solid/database }
+  vm: { icon: mine:aws/ec2 }
+  other: { icon: extra:aws/ec2 }
+`,
+    );
+    const out = join(dir, "d.svg");
+    const r = await cli("render", file, "-o", out, "--icon-pack", `extra=${join(dir, "icons")}`);
+    expect(r.stderr).not.toContain("warning");
+    expect(r.code).toBe(0);
+    const svg = readFileSync(out, "utf8");
+    expect(svg).toContain('viewBox="0 0 448 512"'); // Font Awesome database
+    expect(svg).toContain('<path fill="currentColor" d="M0 0h8v8z"/>'); // recoloured SVG
+    expect(svg).toContain("<metadata>Icons: Font Awesome Free");
+
+    expect((await cli("validate", file, "--icon-pack", "bad")).code).toBe(2);
   });
 });

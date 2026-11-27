@@ -364,9 +364,11 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 - Label collision avoidance (link labels currently sit at the path midpoint, even when that's under a box).
 - _Exit:_ a diagram with no `at:` at all looks good, and pinning one node doesn't disturb the others unexpectedly.
 
-**M5: Icons**
+**M5: Icons** 🚧 in progress, notes in §19
 
 - Pack format, bundled Font Awesome Free and Kubernetes, custom folder/URL/zip packs, picker, Credits page, `icons import`.
+- Done: pack format and loaders (`packages/icons`), `icons.packs` + `pack:id` refs, SVG → sanitised recolourable symbols, bundled Font Awesome Free, folder/pack.json/URL packs in the CLI (`--icon-pack`) and web, attribution `<metadata>`.
+- To do: Kubernetes pack, picker, Credits page, zip/folder uploads in the web app (IndexedDB), `icons import`.
 
 **M6: Polish and publish**
 
@@ -572,3 +574,21 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - Long layered diagrams come out as a long diagonal strip in isometric. `direction: down` or pins are the workaround, and a wrapping or "grid" layout mode is a possible future option.
 
 **Test counts:** 140 unit tests and 20 Playwright tests. New example: `examples/routing.yaml` (`direction: down`, `via`, `fromSide`/`toSide`).
+
+---
+
+## 19. M5 notes (2026-11-27, in progress)
+
+**References:** `icons.packs` maps a name to `builtin:<pack>`, a folder, or a pack.json path/URL. Icons are `name:id`, e.g. `fa:solid/database`. Pack names need at least two characters, because `C:/icons/x.svg` must still read as a path. An undeclared name is `E_UNKNOWN_ICON_PACK`; a pack that can't be opened is one `W_ICON_PACK_NOT_FOUND`, not a warning per icon. Packs open lazily, only when an icon from them is used. The CLI's `--icon-pack name=src` (and `CompileOptions.packs`) overrides or adds to the document's packs.
+
+**SVG icons are rebuilt, not passed through** (`core/resolve/svg-icon.ts`). The preview inserts the SVG with `{@html}`, and packs come from URLs and uploads, so the file is tokenised and only whitelisted shape/paint elements and attributes are written back: no scripts, handlers, foreign content, external `href`/`url()`, entity declarations or editor metadata. `<style>` class/tag rules and `style=""` are inlined as attributes, since Illustrator and Inkscape exports depend on them. Ids are prefixed per symbol so several icons can share a document.
+- **Monochrome detection:** an icon that paints with at most one colour (unfilled shapes count as black; gradients and images make it multi-colour) has that colour turned into `currentColor`. pack.json's `monochrome` forces it either way.
+- Raster files stay `<image>` data URIs.
+
+**Bundled packs** are generated JSON (`packages/icons/packs/*.json`), committed, and rebuilt by `build:packs` from pinned devDependencies, so they work offline and change only on purpose. Font Awesome Free 7.3.1: 2163 icons as `style/name` (`solid/`, `regular/`, `brands/`), plus 720 older names as aliases so FA 4/5 references still resolve. Search terms are kept for the picker. The data is a dynamic JSON import, so Vite puts it in its own chunk (1.76 MB, about 570 KB gzipped) loaded only when a diagram uses the pack; the main bundle doesn't grow.
+
+**Attribution:** exported SVGs get `<metadata>Icons: …</metadata>` for the packs that actually supplied an icon.
+
+**Goldens** use a fake pack provider, so they don't depend on the real Font Awesome data. `examples/icons.yaml` covers packs, aliases with colour, type icons on several faces and a decal.
+
+**Tooling:** the working copy is checked out with CRLF (`core.autocrlf=true`), and Biome's `pnpm lint` reports every CRLF file. Run `biome check --line-ending=lf <files>` on changed files; git stores LF.

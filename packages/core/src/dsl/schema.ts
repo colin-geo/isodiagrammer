@@ -22,7 +22,12 @@ export const Shape = z.enum(["box", "cylinder", "plane", "decal"]);
 export const LabelPlane = z.enum(["screen", "ground"]);
 
 export const IconObject = z.strictObject({
-  src: z.string().min(1).describe("builtin:<name>, @alias, relative path, https: URL or data: URI"),
+  src: z
+    .string()
+    .min(1)
+    .describe(
+      "pack:id (e.g. fa:solid/server), @alias, builtin:<name>, relative path, https: URL or data: URI",
+    ),
   faces: z
     .union([Face, z.array(Face).min(1)])
     .optional()
@@ -146,7 +151,26 @@ export const Settings = z.strictObject({
   theme: z.enum(["light", "dark"]).optional(),
 });
 
+export const PackName = z
+  .string()
+  .regex(
+    /^[A-Za-z_][A-Za-z0-9_-]+$/,
+    "pack names are at least two characters: letters, digits, _ or - (single letters read as drive letters)",
+  );
+
 export const Icons = z.strictObject({
+  packs: z
+    .record(
+      PackName,
+      z
+        .string()
+        .min(1)
+        .describe(
+          "builtin:fontawesome-free, a folder of SVG/PNG files, or a path/URL to a pack.json",
+        ),
+    )
+    .optional()
+    .describe("Icon packs by name; use their icons as name:id, e.g. fa:solid/database"),
   aliases: z.record(Id, IconRef).optional().describe("Reusable icons, referenced as @name"),
 });
 

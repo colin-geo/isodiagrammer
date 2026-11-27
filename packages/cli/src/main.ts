@@ -33,6 +33,8 @@ Options:
       --scale <n>       PNG scale factor (default 2)
       --theme <name>    Override settings.theme
   -w, --watch           Re-render when the input file changes
+      --icon-pack <n=src> Add or override an icon pack (repeatable): a folder, a
+                          pack.json path/URL, or builtin:fontawesome-free
       --format <fmt>    Diagnostics format for validate: text (default) or json
       --stdout          freeze: print the result instead of rewriting the file
   -h, --help            Show this help
@@ -53,6 +55,7 @@ export async function main(argv: string[]): Promise<number> {
       watch: { type: "boolean", short: "w" },
       format: { type: "string" },
       stdout: { type: "boolean" },
+      "icon-pack": { type: "string", multiple: true },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -70,6 +73,8 @@ export async function main(argv: string[]): Promise<number> {
   const theme = values.theme;
   if (theme !== undefined && theme !== "light" && theme !== "dark")
     throw new UsageError(`--theme must be light or dark`);
+  const packs = parsePackArgs(values["icon-pack"] ?? []);
+  const compileFile = (file: string) => compileWith(file, theme, packs);
 
   switch (command) {
     case "schema":
@@ -82,7 +87,7 @@ export async function main(argv: string[]): Promise<number> {
       const report: Record<string, ReturnType<typeof jsonDiag>[]> = {};
       let failed = false;
       for (const file of files) {
-        const { result, text } = await compileFile(file, theme);
+        const { result, text } = await compileFile(file);
         failed ||= hasErrors(result.diagnostics);
         if (json) report[file] = result.diagnostics.map((d) => jsonDiag(d, result, text));
         else printDiagnostics(file, result, text);
@@ -95,7 +100,7 @@ export async function main(argv: string[]): Promise<number> {
     case "freeze": {
       const [file] = files;
       if (!file || files.length > 1) throw new UsageError("freeze needs exactly one input file");
-      const { result, text } = await compileFile(file, theme);
+      const { result, text } = await compileFile(file);
       printDiagnostics(file, result, text);
       if (hasErrors(result.diagnostics)) {
         err("not frozen: fix the errors first");
@@ -123,7 +128,7 @@ export async function main(argv: string[]): Promise<number> {
       if (!(scale > 0 && scale <= 16)) throw new UsageError("--scale must be between 0 and 16");
 
       const once = async () => {
-        const { result, text } = await compileFile(file, theme);
+        const { result, text } = await compileFile(file);
         printDiagnostics(file, result, text);
         if (!result.svg) return 1;
         if (ext === ".svg") await writeFile(output, result.svg);
@@ -147,10 +152,23 @@ export async function main(argv: string[]): Promise<number> {
   }
 }
 
-async function compileFile(file: string, theme: string | undefined) {
+/** `name=src` pairs; local paths are relative to the working directory, not the diagram. */
+function parsePackArgs(args: string[]): Record<string, string> {
+  const packs: Record<string, string> = {};
+  for (const arg of args) {
+    const m = /^([A-Za-z_][A-Za-z0-9_-]+)=(.+)$/.exec(arg);
+    if (!m) throw new UsageError(`--icon-pack expects name=source, got "${arg}"`);
+    const src = m[2] as string;
+    packs[m[1] as string] = /^(builtin:|https?:\/\/)/.test(src) ? src : resolve(src);
+  }
+  return packs;
+}
+
+async function compileWith(file: string, theme: string | undefined, packs: Record<string, string>) {
   const text = await readFile(file, "utf8");
   const result = await compile(text, {
     icons: nodeIconProvider(dirname(resolve(file))),
+    packs,
     ids: false,
     ...(theme ? { theme: theme as "light" | "dark" } : {}),
   });

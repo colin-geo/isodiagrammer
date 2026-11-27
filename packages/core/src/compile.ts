@@ -12,6 +12,8 @@ import { groupLabelCells } from "./scene/labels.ts";
 
 export interface CompileOptions {
   icons?: IconProvider;
+  /** pack name → source; overrides or adds to the document's icons.packs */
+  packs?: Record<string, string>;
   /** overrides settings.theme */
   theme?: "light" | "dark";
   /** include data-id attributes (default true; the CLI turns them off for clean exports) */
@@ -42,6 +44,7 @@ export async function compile(text: string, opts: CompileOptions = {}): Promise<
     parse.dsl,
     parse.sourceMap,
     opts.icons ?? noIcons,
+    opts.packs,
   );
   if (opts.theme) model.settings.theme = opts.theme;
   const { placement, diagnostics: layoutDiags } = await placeNodes(model, parse.sourceMap);

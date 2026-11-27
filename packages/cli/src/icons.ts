@@ -1,7 +1,56 @@
-/** Node icon provider: files relative to the diagram, https: URLs and data: URIs. */
-import { readFile } from "node:fs/promises";
-import { isAbsolute, resolve } from "node:path";
-import { type IconProvider, imageIcon, mimeForPath } from "@isodiagrammer/core";
+/**
+ * Node icon provider: files relative to the diagram, https: URLs and data: URIs, plus packs
+ * (bundled `builtin:` packs, local folders, local or remote pack.json).
+ */
+import { readdir, readFile, stat } from "node:fs/promises";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { type IconPack, type IconProvider, imageIcon, mimeForPath } from "@isodiagrammer/core";
+import {
+  bundledPack,
+  iconFromFile,
+  manifestPack,
+  packFromFiles,
+  parseManifest,
+} from "@isodiagrammer/icons";
+
+async function fetchBytes(url: string | URL): Promise<Uint8Array | undefined> {
+  const res = await fetch(url);
+  return res.ok ? new Uint8Array(await res.arrayBuffer()) : undefined;
+}
+
+async function listFiles(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  return entries
+    .filter((e) => e.isFile())
+    .map((e) => relative(dir, join(e.parentPath, e.name)).split(sep).join("/"));
+}
+
+const readUnder = (dir: string) => async (file: string) => {
+  try {
+    return new Uint8Array(await readFile(join(dir, file)));
+  } catch {
+    return undefined;
+  }
+};
+
+async function openPack(src: string, baseDir: string): Promise<IconPack | undefined> {
+  if (src.startsWith("builtin:")) return bundledPack(src.slice("builtin:".length));
+  if (/^https?:\/\//.test(src)) {
+    const url = new URL(src.endsWith("/") ? `${src}pack.json` : src);
+    const bytes = await fetchBytes(url);
+    const manifest = bytes && parseManifest(bytes);
+    return manifest && manifestPack(manifest, (file) => fetchBytes(new URL(file, url)));
+  }
+  const path = isAbsolute(src) ? src : resolve(baseDir, src);
+  const info = await stat(path).catch(() => undefined);
+  if (info?.isDirectory())
+    return packFromFiles(basename(path), await listFiles(path), readUnder(path));
+  if (info?.isFile()) {
+    const manifest = parseManifest(await readFile(path));
+    return manifest && manifestPack(manifest, readUnder(resolve(path, "..")));
+  }
+  return undefined;
+}
 
 export function nodeIconProvider(baseDir: string): IconProvider {
   return {
@@ -12,18 +61,16 @@ export function nodeIconProvider(baseDir: string): IconProvider {
         if (!res.ok) return undefined;
         const mime = res.headers.get("content-type")?.split(";")[0] ?? mimeForPath(src);
         if (!mime?.startsWith("image/")) return undefined;
-        const bytes = Buffer.from(await res.arrayBuffer());
-        return imageIcon(`data:${mime};base64,${bytes.toString("base64")}`);
+        const ext = mime === "image/svg+xml" ? "svg" : (mime.split("/")[1] ?? "");
+        return iconFromFile(`icon.${ext}`, new Uint8Array(await res.arrayBuffer()));
       }
-      const mime = mimeForPath(src);
-      if (!mime) return undefined;
       const path = isAbsolute(src) ? src : resolve(baseDir, src);
       try {
-        const bytes = await readFile(path);
-        return imageIcon(`data:${mime};base64,${bytes.toString("base64")}`);
+        return iconFromFile(path, new Uint8Array(await readFile(path)));
       } catch {
         return undefined;
       }
     },
+    pack: (src) => openPack(src, baseDir).catch(() => undefined),
   };
 }

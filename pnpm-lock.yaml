@@ -26,6 +26,9 @@ importers:
       '@isodiagrammer/core':
         specifier: workspace:*
         version: link:../core
+      '@isodiagrammer/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
@@ -56,6 +59,22 @@ importers:
         specifier: ^26.6.11
         version: 26.6.11
 
+  packages/icons:
+    dependencies:
+      '@isodiagrammer/core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@fortawesome/fontawesome-free':
+        specifier: 7.3.1
+        version: 7.3.1
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+
   packages/web:
     dependencies:
       '@codemirror/autocomplete':
@@ -82,6 +101,9 @@ importers:
       '@isodiagrammer/core':
         specifier: workspace:*
         version: link:../core
+      '@isodiagrammer/icons':
+        specifier: workspace:*
+        version: link:../icons
       '@lezer/common':
         specifier: ^1.5.7
         version: 1.5.7
@@ -217,6 +239,10 @@ packages:
 
   '@codemirror/view@6.44.2':
     resolution: {integrity: sha512-7yxTh7+iCbxIV9QCJAVlkYjWV/TCHD0zmLIaIR3NOb47YpCWwVUuFUnHwkRC3z+8cXNgeJzrCy4QtlR3fVt5kg==}
+
+  '@fortawesome/fontawesome-free@7.3.1':
+    resolution: {integrity: sha512-wmglKKPDIkgV3aWlZzWECCPoGIkYCulzBwxG9+w7rc5BGapZ6cPMpoPOT8k36J0Ni7PPX6c/rsoMWfS4d1MUMg==}
+    engines: {node: '>=6'}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1337,6 +1363,8 @@ snapshots:
       crelt: 1.0.7
       style-mod: 4.1.5
       w3c-keyname: 2.2.8
+
+  '@fortawesome/fontawesome-free@7.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

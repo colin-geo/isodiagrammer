@@ -1,0 +1,33 @@
+# Icons from a bundled pack. Declare the pack once, then use name:id anywhere an icon goes.
+# Font Awesome icons are monochrome, so they take the resource's colour (or icon.color).
+version: 1
+title: Icon packs
+
+icons:
+  packs:
+    fa: builtin:fontawesome-free   # also: a folder of SVG/PNG files, or a pack.json path/URL
+  aliases:
+    shield: { src: fa:solid/shield-halved, color: "#16a34a" }
+
+types:
+  api:
+    color: "#6366f1"
+    icon: { src: fa:solid/code, faces: [top, right] }
+
+groups:
+  app: { label: Application, style: zone }
+
+resources:
+  users: { type: user, icon: fa:solid/users, label: Customers }
+  waf: { type: firewall, icon: "@shield" }
+  api: { type: api, in: app }
+  worker: { type: api, in: app, icon: { src: fa:solid/gears, faces: top } }
+  db: { type: database, in: app, icon: fa:solid/database }
+  github: { shape: decal, icon: { src: fa:brands/github, color: "#111827" }, label: CI }
+
+links:
+  - users -> waf
+  - waf -> api
+  - api -> db
+  - { from: api, to: worker, style: dashed }
+  - { from: github, to: api, style: dotted, label: deploys }
