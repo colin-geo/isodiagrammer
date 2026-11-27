@@ -113,7 +113,8 @@ export function parseManifest(bytes: Uint8Array | string): PackManifest | undefi
   }
 }
 
-const infoOf = (m: PackManifest): IconPackInfo => {
+/** The licence and attribution fields of a manifest. */
+export const manifestInfo = (m: PackManifest): IconPackInfo => {
   const info: IconPackInfo = { name: m.name };
   if (m.version) info.version = m.version;
   if (m.license) info.license = m.license;
@@ -126,7 +127,7 @@ const infoOf = (m: PackManifest): IconPackInfo => {
 export function manifestPack(manifest: PackManifest, read: ReadFile): ListablePack {
   const entries = manifest.icons;
   return {
-    info: infoOf(manifest),
+    info: manifestInfo(manifest),
     load: cachedLoader((id) => (Object.hasOwn(entries, id) ? entries[id] : undefined), read),
     list: async () =>
       Object.entries(entries)

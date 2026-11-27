@@ -12,6 +12,7 @@ export {
   iconFromFile,
   isSafeRelative,
   type ListablePack,
+  manifestInfo,
   manifestPack,
   PackManifest,
   packFromFiles,

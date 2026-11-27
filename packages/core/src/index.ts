@@ -14,10 +14,13 @@ export { type DiagramDsl, dslJsonSchema } from "./dsl/schema.ts";
 export { applyEdit, diffChange, type EditOp, pinAllOp } from "./edit/ops.ts";
 export {
   applyChanges,
+  getPath,
   removeAt,
   removeKey,
+  scalarText,
   setAt,
   setKey,
+  setPath,
   type TextChange,
 } from "./edit/yaml-edit.ts";
 export { type LayoutInfo, layoutInfo, type NodeInfo } from "./layout/info.ts";

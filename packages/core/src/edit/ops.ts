@@ -2,8 +2,18 @@
  * High-level edit operations used by drag-and-drop (PLAN.md §7). Each returns ONE minimal
  * text change, so it becomes one CodeMirror transaction and one undo step.
  */
+
+import { parseDocument } from "yaml";
 import type { LayoutInfo } from "../layout/info.ts";
-import { applyChanges, removeKey, setKey, type TextChange, type Vec2 } from "./yaml-edit.ts";
+import {
+  applyChanges,
+  removeKey,
+  scalarText,
+  setKey,
+  setPath,
+  type TextChange,
+  type Vec2,
+} from "./yaml-edit.ts";
 
 export type EditOp =
   /** Pin at `at` (relative to the parent). `parent`: undefined = unchanged, null = top level. */
@@ -11,7 +21,14 @@ export type EditOp =
   | { kind: "unpin"; id: string }
   | { kind: "resize"; id: string; size: Vec2 }
   /** Pin many nodes at once ("Pin all" / `isodiagram freeze`). */
-  | { kind: "pinAll"; nodes: readonly { id: string; at: Vec2 }[] };
+  | { kind: "pinAll"; nodes: readonly { id: string; at: Vec2 }[] }
+  /** Declare an icon pack under icons.packs (no-op if `name` is already declared). */
+  | { kind: "addPack"; name: string; src: string }
+  /**
+   * Set a resource's icon (its `src`, if the icon is written as an object), optionally
+   * declaring the pack it comes from in the same change (the icon picker).
+   */
+  | { kind: "setIcon"; id: string; src: string; pack?: { name: string; src: string } | undefined };
 
 /**
  * "Pin all": write every auto-placed node's computed position into the document, so
@@ -58,7 +75,25 @@ export function applyEdit(text: string, op: EditOp): TextChange[] {
     case "pinAll":
       for (const n of op.nodes) step(setKey(out, n.id, "at", n.at));
       break;
+    case "addPack":
+      step(addPack(out, op.name, op.src));
+      break;
+    case "setIcon": {
+      if (op.pack) step(addPack(out, op.pack.name, op.pack.src));
+      const icon = parseDocument(out).getIn(["resources", op.id, "icon"], true);
+      if (icon && typeof icon === "object" && "items" in icon)
+        step(setPath(out, ["resources", op.id, "icon", "src"], op.src));
+      else step(setKey(out, op.id, "icon", scalarText(op.src)));
+      break;
+    }
   }
   const change = diffChange(text, out);
   return change ? [change] : [];
+}
+
+function addPack(text: string, name: string, src: string): TextChange[] {
+  const existing = parseDocument(text).getIn(["icons", "packs", name]);
+  return existing === undefined || existing === null
+    ? setPath(text, ["icons", "packs", name], src)
+    : [];
 }

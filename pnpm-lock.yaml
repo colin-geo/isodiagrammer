@@ -132,6 +132,9 @@ importers:
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
+      fflate:
+        specifier: 0.8.3
+        version: 0.8.3
       svelte:
         specifier: ^5.59.2
         version: 5.59.2

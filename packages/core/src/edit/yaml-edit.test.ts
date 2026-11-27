@@ -1,7 +1,8 @@
 import { history, undo } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { describe, expect, test } from "vitest";
-import { applyChanges, removeAt, setAt } from "./yaml-edit.ts";
+import { parse } from "yaml";
+import { applyChanges, removeAt, scalarText, setAt } from "./yaml-edit.ts";
 
 const DOC = `version: 1
 # Top comment stays put
@@ -109,5 +110,23 @@ describe("CodeMirror integration", () => {
     let undone = state;
     undo({ state, dispatch: (tr) => (undone = tr.state) });
     expect(undone.doc.toString()).toBe(DOC);
+  });
+});
+
+describe("scalarText", () => {
+  test.each([
+    ["fa:solid/database", "fa:solid/database"],
+    ["builtin:fontawesome-free", "builtin:fontawesome-free"],
+    ["https://example.com/pack.json", "https://example.com/pack.json"],
+    ["./icons/acme", "./icons/acme"],
+    ["@db", '"@db"'],
+    ["local:My icons", '"local:My icons"'],
+    ["a: b", '"a: b"'],
+    ["true", '"true"'],
+    ["12", '"12"'],
+    ["x#y", '"x#y"'],
+  ])("%s → %s", (input, out) => {
+    expect(scalarText(input)).toBe(out);
+    expect(parse(`k: ${out}`).k).toBe(input);
   });
 });

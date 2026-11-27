@@ -1,11 +1,14 @@
 # Icons from a bundled pack. Declare the pack once, then use name:id anywhere an icon goes.
-# Font Awesome icons are monochrome, so they take the resource's colour (or icon.color).
+# Font Awesome icons are monochrome, so they take the resource's colour (or icon.color);
+# Kubernetes icons are multi-colour and keep their own. In the web app, the Icons button
+# opens a picker that writes these references (and the pack declarations) for you.
 version: 1
 title: Icon packs
 
 icons:
   packs:
     fa: builtin:fontawesome-free   # also: a folder of SVG/PNG files, or a pack.json path/URL
+    k8s: builtin:kubernetes
   aliases:
     shield: { src: fa:solid/shield-halved, color: "#16a34a" }
 
@@ -23,6 +26,7 @@ resources:
   api: { type: api, in: app }
   worker: { type: api, in: app, icon: { src: fa:solid/gears, faces: top } }
   db: { type: database, in: app, icon: fa:solid/database }
+  pods: { type: container, in: app, color: "#e2e8f0", icon: k8s:resources/deploy, label: Deployment }
   github: { shape: decal, icon: { src: fa:brands/github, color: "#111827" }, label: CI }
 
 links:
@@ -30,4 +34,5 @@ links:
   - waf -> api
   - api -> db
   - { from: api, to: worker, style: dashed }
+  - api -> pods
   - { from: github, to: api, style: dotted, label: deploys }

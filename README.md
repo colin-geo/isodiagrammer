@@ -2,7 +2,7 @@
 
 Turn a YAML description of your infrastructure into a Cloudcraft-style **isometric diagram**, with automatic layout, fine-tuning with `at:` coordinates, and SVG/PNG export. Comes as a web editor (live preview, drag-and-drop that writes back to your YAML, autocomplete, export) and a CLI for docs and CI pipelines.
 
-> **Status:** early development: milestones M0–M4 done (engine, CLI, web editor with drag-and-drop, obstacle-avoiding link routing). See [PLAN.md](PLAN.md) for the design and roadmap.
+> **Status:** early development: milestones M0–M5 done (engine, CLI, web editor with drag-and-drop, obstacle-avoiding link routing, icon packs). See [PLAN.md](PLAN.md) for the design and roadmap.
 
 ```yaml
 version: 1
@@ -34,14 +34,18 @@ Links route around boxes automatically and keep their arrowheads on sides you ca
 icons:
   packs:
     fa: builtin:fontawesome-free   # bundled: Font Awesome Free (CC BY 4.0)
+    k8s: builtin:kubernetes        # bundled: Kubernetes community icons (Apache-2.0)
     acme: ./icons/acme             # a folder of SVG/PNG files (id = path without extension)
     corp: https://example.com/icons/pack.json
 resources:
   db: { type: database, icon: fa:solid/database }
+  pod: { type: container, icon: k8s:resources/pod }
   vm: { icon: { src: acme:aws/ec2, faces: [top, left] } }
 ```
 
 Single-colour SVG icons are recoloured with the resource colour or `icon.color`; multi-colour icons keep their colours. Exported SVGs credit the packs they use in `<metadata>`. A pack can also be a `pack.json` with `{ name, version, license, attribution, homepage, icons: { id: { file, tags?, monochrome? } } }`.
+
+AWS, Azure and Google Cloud icons can be used in diagrams but not redistributed, so they aren't bundled: download them from the vendor and convert the zip with `isodiagram icons import`, or add it in the web editor's icon picker.
 
 More in [`examples/`](examples/).
 
@@ -54,6 +58,8 @@ pnpm dev          # http://localhost:5173
 
 YAML on the left, live preview on the right. **Drag** things in the preview to fine-tune the automatic layout: the editor updates with an `at:` (and `in:` when you drop into another group), keeping your comments. Click to select (synced with the editor), use the arrow keys to nudge, **Unpin** to hand a node back to auto-layout, **Pin all** to freeze the whole layout into `at:` values, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo from either side. Schema autocomplete (<kbd>Ctrl</kbd>+<kbd>Space</kbd>) and hover docs work in the editor; problems are underlined and listed below it. Drag or scroll to pan the preview, and use <kbd>Ctrl</kbd>+wheel to zoom. Your work autosaves in the browser; **Open**/**Save** read and write `.yaml` files, and **Export** produces SVG or PNG.
 
+**Icons** opens a searchable icon picker. Click an icon to set it on the selected resource (or insert it at the cursor), or drag it onto a resource in the preview; the pack is declared under `icons.packs` for you, in the same undo step. **Add zip…** / **Add folder…** store your own packs in the browser (used as `local:<name>`), including vendor downloads, which are converted automatically. Licences for the bundled packs and libraries are under Help → Credits.
+
 ## CLI
 
 ```bash
@@ -63,6 +69,8 @@ isodiagram render arch.yaml -o arch.svg --watch
 isodiagram validate arch.yaml                # exit 1 on errors; --format json for CI
 isodiagram freeze arch.yaml                  # write every computed position as at: (--stdout to preview)
 isodiagram render arch.yaml -o arch.svg --icon-pack acme=./icons   # add or override a pack
+isodiagram icons import auto ./Asset-Package.zip -o ./icons/aws     # your AWS/Azure/GCP download → pack
+isodiagram icons list builtin:kubernetes --search pod               # find icon ids
 isodiagram schema > isodiagram.schema.json   # editor autocomplete
 ```
 

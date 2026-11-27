@@ -30,15 +30,24 @@ export function autosave(s: Saved) {
 }
 
 const UI_KEY = "isodiagrammer:ui:v1";
+/** The side panel over the preview; one at a time. */
+export type Panel = "help" | "icons" | "credits" | null;
 export interface UiPrefs {
   split: number;
-  helpOpen: boolean;
+  panel: Panel;
 }
 export function loadUi(): UiPrefs {
   try {
-    return { split: 0.4, helpOpen: false, ...JSON.parse(localStorage.getItem(UI_KEY) ?? "{}") };
+    const raw = JSON.parse(localStorage.getItem(UI_KEY) ?? "{}");
+    // Before M5 only the help panel existed (helpOpen).
+    const panel: Panel = ["help", "icons", "credits"].includes(raw.panel)
+      ? raw.panel
+      : raw.helpOpen
+        ? "help"
+        : null;
+    return { split: typeof raw.split === "number" ? raw.split : 0.4, panel };
   } catch {
-    return { split: 0.4, helpOpen: false };
+    return { split: 0.4, panel: null };
   }
 }
 export function saveUi(p: UiPrefs) {

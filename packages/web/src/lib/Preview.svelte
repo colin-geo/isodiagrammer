@@ -26,6 +26,7 @@ import {
   type ResizeCandidate,
   withDescendants,
 } from "./drag.ts";
+import { ICON_DRAG_TYPE } from "./packs.ts";
 import { fit, panBy, svgSize, type View, zoomAt } from "./panzoom.ts";
 
 interface Props {
@@ -42,6 +43,8 @@ interface Props {
   onedit: (op: EditOp) => void;
   onundo: () => void;
   onredo: () => void;
+  /** an icon from the picker was dropped on a resource (payload: the picker's drag data) */
+  onicondrop?: (id: string, payload: string) => void;
 }
 const {
   svg,
@@ -54,6 +57,7 @@ const {
   onedit,
   onundo,
   onredo,
+  onicondrop,
 }: Props = $props();
 
 let container: HTMLDivElement;
@@ -109,6 +113,41 @@ $effect(() => {
       el.classList.add("selected");
   }
 });
+
+// ---- icons dropped from the picker ------------------------------------------------------
+let dropId = $state<string | undefined>();
+
+$effect(() => {
+  void renderKey;
+  const root = content;
+  if (!root) return;
+  for (const el of root.querySelectorAll(".icon-drop")) el.classList.remove("icon-drop");
+  if (dropId)
+    for (const el of root.querySelectorAll(`g.resource[data-id="${CSS.escape(dropId)}"]`))
+      el.classList.add("icon-drop");
+});
+
+/** The resource under a drag, if the drag carries a picker icon. */
+function iconDropTarget(e: DragEvent): string | undefined {
+  if (!onicondrop || !e.dataTransfer?.types.includes(ICON_DRAG_TYPE)) return undefined;
+  const id = ((e.target as Element).closest("[data-id]") as HTMLElement | null)?.dataset.id;
+  return id && layout?.nodes.some((n) => n.id === id && n.kind === "resource") ? id : undefined;
+}
+
+function ondragover(e: DragEvent) {
+  if (!e.dataTransfer?.types.includes(ICON_DRAG_TYPE)) return;
+  e.preventDefault();
+  dropId = iconDropTarget(e);
+  e.dataTransfer.dropEffect = dropId ? "copy" : "none";
+}
+
+function ondrop(e: DragEvent) {
+  const id = iconDropTarget(e);
+  dropId = undefined;
+  if (!id) return;
+  e.preventDefault();
+  onicondrop?.(id, e.dataTransfer?.getData(ICON_DRAG_TYPE) ?? "");
+}
 
 // ---- geometry helpers -------------------------------------------------------------------
 const local = (e: { clientX: number; clientY: number }) => {
@@ -458,6 +497,11 @@ const hint = $derived.by(() => {
   {onpointercancel}
   {onkeydown}
   {onkeyup}
+  {ondragover}
+  {ondrop}
+  ondragleave={(e) => {
+    if (!container.contains(e.relatedTarget as Node | null)) dropId = undefined;
+  }}
   role="application"
   aria-label="Diagram preview. Drag items to move them; drag the background or use the wheel to pan; Ctrl+wheel or +/− to zoom; 0 to fit. With an item selected, arrow keys nudge it."
   tabindex="0"
@@ -549,6 +593,9 @@ const hint = $derived.by(() => {
   .interactive .content :global(g.group text),
   .interactive .content :global(g.group.selected) {
     cursor: move;
+  }
+  .content :global(g.icon-drop) {
+    filter: drop-shadow(0 0 2px var(--ok)) drop-shadow(0 0 6px var(--ok));
   }
   .content :global(g.selected) {
     filter: drop-shadow(0 0 1.5px var(--accent)) drop-shadow(0 0 4px var(--accent));

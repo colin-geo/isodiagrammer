@@ -4,8 +4,9 @@ import { CATALOG, GLYPHS } from "@isodiagrammer/core";
 
 interface Props {
   onclose: () => void;
+  oncredits: () => void;
 }
-const { onclose }: Props = $props();
+const { onclose, oncredits }: Props = $props();
 
 const types = Object.entries(CATALOG);
 const glyphs = Object.keys(GLYPHS);
@@ -50,7 +51,8 @@ links:
 
   <section>
     <h3>Icons</h3>
-    <p><code>icon: builtin:NAME</code>, a relative path, an <code>https:</code> URL, or <code>@alias</code> (defined under <code>icons.aliases</code>). Use <code>faces: [top, left, right]</code> or <code>all</code> to choose where it's drawn.</p>
+    <p>Declare a pack under <code>icons.packs</code>, e.g. <code>fa: builtin:fontawesome-free</code> or <code>k8s: builtin:kubernetes</code>, then use <code>icon: fa:solid/database</code>. The <strong>Icons</strong> button opens a searchable picker that writes both for you, and lets you add your own packs.</p>
+    <p>Also: <code>builtin:NAME</code>, a relative path, an <code>https:</code> URL, or <code>@alias</code> (defined under <code>icons.aliases</code>). Use <code>faces: [top, left, right]</code> or <code>all</code> to choose where it's drawn; single-colour icons take <code>color</code>.</p>
     <p class="dim">Built-in glyphs: {glyphs.join(" · ")}</p>
   </section>
 
@@ -71,6 +73,11 @@ links:
       <li><kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Ctrl</kbd>+<kbd>O</kbd> open</li>
       <li>Pan: drag the background, <kbd>Space</kbd>+drag, or wheel · Zoom: <kbd>Ctrl</kbd>+wheel or <kbd>+</kbd>/<kbd>−</kbd> · <kbd>0</kbd> fit · <kbd>Esc</kbd> deselect</li>
     </ul>
+  </section>
+
+  <section>
+    <h3>About</h3>
+    <p>Icon pack licences and the open-source libraries behind this app: <button type="button" class="link" onclick={oncredits}>Credits</button></p>
   </section>
 </aside>
 
@@ -164,5 +171,13 @@ links:
   }
   p.dim {
     margin-left: 0;
+  }
+  .link {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--accent);
+    cursor: pointer;
+    font: inherit;
   }
 </style>

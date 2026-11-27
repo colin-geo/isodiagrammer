@@ -168,6 +168,7 @@ export function nudgeDelta(key: string, rotation: 0 | 90 | 180 | 270): Vec2 | un
  * the re-render starts from the right place. The next compile result replaces this anyway.
  */
 export function applyOpToLayout(layout: LayoutInfo, op: EditOp): LayoutInfo {
+  if (op.kind === "setIcon" || op.kind === "addPack") return layout; // no geometry change
   if (op.kind === "pinAll") {
     const ids = new Set(op.nodes.map((n) => n.id));
     return {
