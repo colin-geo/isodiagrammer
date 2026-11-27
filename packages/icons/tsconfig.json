@@ -1,9 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "scripts"],
+  "include": ["src", "scripts", "packs"],
   "compilerOptions": {
     "allowImportingTsExtensions": true,
-    "resolveJsonModule": false,
     "types": ["node"]
   }
 }

@@ -1,6 +1,5 @@
-/// <reference path="./packs.d.ts" />
 /**
- * Bundled packs (`builtin:<name>` under icons.packs). Each pack's data is a separate JSON
+ * Bundled packs (`builtin:<name>` under icons.packs). Each pack's data is a separate generated
  * module, imported on first use, so bundlers split it into its own lazily loaded chunk.
  */
 import type { LoadedIcon } from "@isodiagrammer/core";
@@ -12,11 +11,9 @@ interface BundledData {
   aliases: Record<string, string>;
 }
 
-// Cast through unknown: consumers that resolve JSON modules would otherwise infer the
-// literal type of the whole file.
-const DATA = {
-  "fontawesome-free": () => import("../packs/fontawesome-free.json", { with: { type: "json" } }),
-} as unknown as Record<BundledPackName, () => Promise<{ default: BundledData }>>;
+const DATA: Record<BundledPackName, () => Promise<{ default: BundledData }>> = {
+  "fontawesome-free": () => import("../packs/fontawesome-free.js"),
+};
 
 export const BUNDLED_PACKS = Object.keys(BUNDLED_INFO) as BundledPackName[];
 
