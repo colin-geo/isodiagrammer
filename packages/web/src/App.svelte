@@ -19,15 +19,34 @@ import HelpPanel from "./lib/HelpPanel.svelte";
 import IconPanel from "./lib/IconPanel.svelte";
 import Preview from "./lib/Preview.svelte";
 import type { IconPick } from "./lib/packs.ts";
+import { registerServiceWorker } from "./lib/pwa.ts";
+import { decodeShare, LONG_LINK, shareUrl } from "./lib/share.ts";
 import { autosave, loadAutosave, loadUi, type Panel, saveUi } from "./lib/storage.ts";
 
 const restored = loadAutosave();
-const initialText = restored?.text ?? STARTER?.text ?? "version: 1\n";
+const shared = openSharedLink(location.hash);
+const initialText = shared?.text ?? restored?.text ?? STARTER?.text ?? "version: 1\n";
+
+/**
+ * A diagram from a share link replaces the autosaved one, after asking if that has unsaved
+ * changes. The fragment is then removed, so reloading doesn't load it again.
+ */
+function openSharedLink(hash: string) {
+  const doc = decodeShare(hash);
+  if (!doc) return undefined;
+  history.replaceState(null, "", location.pathname + location.search);
+  const unsaved = restored && restored.text !== restored.savedText && restored.text !== doc.text;
+  if (unsaved && !window.confirm("Open the shared diagram? It replaces your unsaved work."))
+    return undefined;
+  return { text: doc.text, name: doc.name ?? "shared.yaml" };
+}
 
 let editor: Editor;
-let name = $state(restored?.name ?? STARTER?.name ?? "diagram.yaml");
+let name = $state(shared?.name ?? restored?.name ?? STARTER?.name ?? "diagram.yaml");
 let text = $state(initialText);
-let savedText = $state<string | undefined>(restored ? restored.savedText : initialText);
+let savedText = $state<string | undefined>(
+  shared ? shared.text : restored ? restored.savedText : initialText,
+);
 let handle: FileHandle | undefined;
 
 let result = $state<CompileResponse | undefined>();
@@ -38,6 +57,16 @@ let selected = $state<string | undefined>();
 let fitRequest = $state(0);
 let busy = $state(false);
 let message = $state<string | undefined>();
+/** a passing, non-error status message (e.g. "link copied") */
+let notice = $state<string | undefined>();
+let noticeTimer: ReturnType<typeof setTimeout> | undefined;
+/** set when a new version of the app has been downloaded and is waiting */
+let applyUpdate = $state<(() => void) | undefined>();
+function notify(text: string) {
+  notice = text;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => (notice = undefined), 8000);
+}
 
 const ui = $state(loadUi());
 let main: HTMLElement;
@@ -165,7 +194,41 @@ function loadDocument(newName: string, newText: string, newHandle?: FileHandle) 
 
 onMount(() => {
   compiler.update(initialText, true);
+  // Save a shared diagram straight away: its link is gone from the address bar.
+  if (shared) autosave({ name, text, savedText });
+  registerServiceWorker((apply) => (applyUpdate = apply));
 });
+
+function updateNow() {
+  clearTimeout(autosaveTimer);
+  autosave({ name, text, savedText }); // the reload must not lose the last keystrokes
+  applyUpdate?.();
+}
+
+// A share link pasted into this tab's address bar.
+function onhashchange() {
+  const doc = decodeShare(location.hash);
+  if (!doc) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  if (confirmDiscard()) loadDocument(doc.name ?? "shared.yaml", doc.text);
+}
+
+/** Copy a link that opens the current diagram (the YAML travels in the URL fragment). */
+const share = () =>
+  run(async () => {
+    const url = shareUrl(text, name, location);
+    const warnings = [
+      url.length > LONG_LINK && `it's long (${url.length} characters), so some apps may cut it off`,
+      Object.values(declaredPacks).some((s) => s.startsWith("local:")) &&
+        "it uses icon packs stored only in this browser",
+    ].filter(Boolean);
+    try {
+      await navigator.clipboard.writeText(url);
+      notify(`Share link copied.${warnings.length ? ` Note: ${warnings.join("; ")}.` : ""}`);
+    } catch {
+      window.prompt("Copy this link:", url);
+    }
+  });
 
 // ---- actions --------------------------------------------------------------------------
 const confirmDiscard = () =>
@@ -278,7 +341,7 @@ function togglePanel(panel: Exclude<Panel, null>) {
 }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} {onhashchange} />
 
 <div class="app">
   <header class="toolbar">
@@ -299,6 +362,7 @@ function togglePanel(panel: Exclude<Panel, null>) {
         {#each EXAMPLES as ex (ex.name)}<option value={ex.name}>{ex.name}</option>{/each}
       </select>
       <span class="sep"></span>
+      <button type="button" onclick={share} title="Copy a link that opens this diagram (nothing is uploaded)">Share</button>
       <button type="button" onclick={exportSvg} disabled={!lastGoodSvg}>Export SVG</button>
       <button type="button" onclick={exportPng} disabled={!lastGoodSvg || busy}>{busy ? "Exporting…" : "Export PNG"}</button>
       <span class="sep"></span>
@@ -379,6 +443,10 @@ function togglePanel(panel: Exclude<Panel, null>) {
     {:else}
       <span class:err={errors > 0}>{errors} error{errors === 1 ? "" : "s"}</span>
       <span>{warnings} warning{warnings === 1 ? "" : "s"}</span>
+    {/if}
+    {#if notice && !message}<span class="notice" data-testid="notice">{notice}</span>{/if}
+    {#if applyUpdate}
+      <span class="notice">A new version is ready. <button type="button" class="link" onclick={updateNow}>Reload</button></span>
     {/if}
     {#if result}<span class="dim">rendered in {Math.round(result.ms)} ms</span>{/if}
   </footer>
@@ -517,6 +585,18 @@ function togglePanel(panel: Exclude<Panel, null>) {
   }
   .err {
     color: var(--error);
+  }
+  .notice {
+    color: var(--accent);
+  }
+  .status .link {
+    border: none;
+    background: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
   }
   .dim {
     color: var(--muted);

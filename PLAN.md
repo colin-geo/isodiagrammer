@@ -633,3 +633,17 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - Markers carry the target's `data-id`, so clicking one in the preview selects the node.
 - **Panel:** placed outside the diagram's bounds (40 px gap), top-aligned for left/right, and below for bottom, where it's as wide as the diagram (up to 640 px of text). Text is word-wrapped with the engine's approximate metrics, and explicit line breaks are kept.
 - **Not yet:** markers aren't avoided by links and labels, and the panel's text metrics share the font-consistency caveat (§13).
+
+**Share links** (`web/src/lib/share.ts`):
+- The format is `#v1=<base64url(deflate(utf8 yaml))>&name=<file name>`, using fflate's raw deflate at level 9. The starter example's link is shorter than its YAML.
+- Opening a link loads the diagram, saves it to autosave straight away, and removes the fragment, so a reload doesn't load it again. If the autosaved work has unsaved changes, the app asks first. A link pasted into the same tab arrives as `hashchange`, which goes through the usual discard check.
+- **Share** copies the link (falling back to a prompt if clipboard access is refused). It warns when the link is over 8,000 characters, or when the document uses `local:` packs the recipient won't have.
+
+**PWA:**
+- `public/manifest.webmanifest`, plus icons rendered from the favicon by `scripts/app-icons.ts` with resvg: 192 px, 512 px, a 512 px maskable one with the logo inside the safe zone, and an Apple touch icon.
+- The service worker is generated at build time by `pwa-plugin.ts`, a ~90-line plugin rather than a dependency. It precaches everything in `dist`, including the compile worker's chunks (ELK and both icon packs), so layout and bundled icons work offline. The cache name is a hash of the file contents.
+- Updates install in the background and wait. The status bar offers **Reload**, which saves the document, activates the new worker and reloads. Activating right away (skipWaiting) could have deleted a lazily loaded chunk that a running page still needed.
+- Registration happens in production builds only.
+- **Found by the offline e2e test:** cached scripts didn't match. Vite's module scripts are requested with an `Origin` header, the server answers `Vary: Origin`, and the precached copies had no `Origin`, so the worker now matches with `ignoreVary`.
+
+**Tests:** 205 unit tests and 27 Playwright tests. The new ones cover a share link opened in a fresh browser (it survives a reload), asking before a link replaces unsaved work, and installability plus working offline: the app shell, ELK layout and Font Awesome icons with the network off.

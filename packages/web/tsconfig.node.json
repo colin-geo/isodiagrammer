@@ -5,5 +5,11 @@
     "allowImportingTsExtensions": true,
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e/**/*.ts"]
+  "include": [
+    "vite.config.ts",
+    "pwa-plugin.ts",
+    "playwright.config.ts",
+    "e2e/**/*.ts",
+    "scripts/**/*.ts"
+  ]
 }

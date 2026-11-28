@@ -58,6 +58,8 @@ pnpm dev          # http://localhost:5173
 
 YAML on the left, live preview on the right. **Drag** things in the preview to fine-tune the automatic layout: the editor updates with an `at:` (and `in:` when you drop into another group), keeping your comments. Click to select (synced with the editor), use the arrow keys to nudge, **Unpin** to hand a node back to auto-layout, **Pin all** to freeze the whole layout into `at:` values, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> to undo from either side. Schema autocomplete (<kbd>Ctrl</kbd>+<kbd>Space</kbd>) and hover docs work in the editor; problems are underlined and listed below it. Drag or scroll to pan the preview, and use <kbd>Ctrl</kbd>+wheel to zoom. Your work autosaves in the browser; **Open**/**Save** read and write `.yaml` files, and **Export** produces SVG or PNG.
 
+**Share** copies a link that opens the diagram: the YAML is compressed into the part of the URL after `#`, which browsers never send to a server, so nothing is uploaded. The editor is also an installable app (your browser's Install option) that keeps working offline once it has been opened.
+
 **Icons** opens a searchable icon picker. Click an icon to set it on the selected resource (or insert it at the cursor), or drag it onto a resource in the preview; the pack is declared under `icons.packs` for you, in the same undo step. **Add zip…** / **Add folder…** store your own packs in the browser (used as `local:<name>`), including vendor downloads, which are converted automatically. Licences for the bundled packs and libraries are under Help → Credits.
 
 ## CLI
