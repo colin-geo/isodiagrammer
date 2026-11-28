@@ -195,3 +195,34 @@ resources:
     );
   });
 });
+
+describe("setTheme", () => {
+  const apply = (text: string, op: EditOp) => applyChanges(text, applyEdit(text, op));
+  const op: EditOp = { kind: "setTheme", name: "blueprint" };
+
+  test("adds settings above icons and the diagram sections when there are none", () => {
+    expect(
+      apply("version: 1\ntitle: T\nicons:\n  aliases: { a: b }\nresources:\n  a: {}\n", op),
+    ).toBe(
+      "version: 1\ntitle: T\nsettings:\n  theme: blueprint\n\nicons:\n  aliases: { a: b }\nresources:\n  a: {}\n",
+    );
+  });
+
+  test("replaces a theme name, in flow or block settings", () => {
+    expect(apply("version: 1\nsettings: { theme: dark, grid: { style: simple } }\n", op)).toBe(
+      "version: 1\nsettings: { theme: blueprint, grid: { style: simple } }\n",
+    );
+    expect(apply("version: 1\nsettings:\n  grid: { style: simple }   # keep\n", op)).toBe(
+      "version: 1\nsettings:\n  grid: { style: simple }   # keep\n  theme: blueprint\n",
+    );
+  });
+
+  test("a custom theme keeps its colours: only extends changes", () => {
+    expect(apply('version: 1\nsettings:\n  theme: { extends: dark, link: "#fff" }\n', op)).toBe(
+      'version: 1\nsettings:\n  theme: { extends: blueprint, link: "#fff" }\n',
+    );
+    expect(apply('version: 1\nsettings:\n  theme: { link: "#fff" }\n', op)).toBe(
+      'version: 1\nsettings:\n  theme: { link: "#fff", extends: blueprint }\n',
+    );
+  });
+});

@@ -1,4 +1,4 @@
-# The example from PLAN.md §4.1 — fully auto-laid-out except one pinned node.
+# An online checkout on AWS, laid out automatically, with numbered notes on the details.
 version: 1
 title: Checkout platform
 

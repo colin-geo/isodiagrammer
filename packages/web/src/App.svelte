@@ -5,6 +5,8 @@ import {
   getPath,
   type LayoutInfo,
   pinAllOp,
+  THEME_NAMES,
+  type ThemeName,
 } from "@isodiagrammer/core";
 import { onDestroy, onMount } from "svelte";
 import CreditsPanel from "./lib/CreditsPanel.svelte";
@@ -12,7 +14,8 @@ import { type CompileResponse, Compiler, createCompileWorker } from "./lib/compi
 import DiagnosticsPanel from "./lib/DiagnosticsPanel.svelte";
 import { applyOpToLayout, nodeAtSource } from "./lib/drag.ts";
 import Editor from "./lib/Editor.svelte";
-import { EXAMPLES, STARTER } from "./lib/examples.ts";
+import ExampleGallery from "./lib/ExampleGallery.svelte";
+import { EXAMPLES, type Example, STARTER } from "./lib/examples.ts";
 import { baseName, cleanSvg, download, svgToPng } from "./lib/export.ts";
 import { type FileHandle, openFile, saveFile } from "./lib/files.ts";
 import HelpPanel from "./lib/HelpPanel.svelte";
@@ -83,6 +86,27 @@ const canPinAll = $derived(
     !!lastGoodLayout?.nodes.some((n) => !n.pinned),
 );
 /** The document's icons.packs, for the icon picker. */
+/** settings.theme for the picker: a name, or a custom theme's base. */
+const currentTheme = $derived.by<{ name: ThemeName; custom: boolean }>(() => {
+  try {
+    const v = getPath(text, ["settings", "theme"]);
+    const isName = (x: unknown): x is ThemeName =>
+      typeof x === "string" && (THEME_NAMES as readonly string[]).includes(x);
+    if (isName(v)) return { name: v, custom: false };
+    if (v && typeof v === "object") {
+      const base = (v as { extends?: unknown }).extends;
+      return { name: isName(base) ? base : "light", custom: true };
+    }
+  } catch {}
+  return { name: "light", custom: false };
+});
+const THEME_LABELS: Record<ThemeName, string> = {
+  light: "Light",
+  dark: "Dark",
+  blueprint: "Blueprint",
+  mono: "Mono (print)",
+};
+
 const declaredPacks = $derived.by<Record<string, string>>(() => {
   try {
     const v = getPath(text, ["icons", "packs"]);
@@ -285,11 +309,18 @@ const exportPng = () =>
     }
   });
 
-function chooseExample(e: Event) {
-  const select = e.currentTarget as HTMLSelectElement;
-  const ex = EXAMPLES.find((x) => x.name === select.value);
-  select.value = "";
-  if (ex && confirmDiscard()) loadDocument(ex.name, ex.text);
+let gallery: ExampleGallery;
+
+function openExample(ex: Example) {
+  if (confirmDiscard()) loadDocument(ex.name, ex.text);
+}
+
+/** Theme picker: writes settings.theme (one undo step), keeping a custom theme's colours. */
+function chooseTheme(e: Event) {
+  onPreviewEdit({
+    kind: "setTheme",
+    name: (e.currentTarget as HTMLSelectElement).value as ThemeName,
+  });
 }
 
 function onkeydown(e: KeyboardEvent) {
@@ -343,6 +374,8 @@ function togglePanel(panel: Exclude<Panel, null>) {
 
 <svelte:window {onkeydown} {onhashchange} />
 
+<ExampleGallery bind:this={gallery} examples={EXAMPLES} onopen={openExample} />
+
 <div class="app">
   <header class="toolbar">
     <div class="brand">
@@ -357,9 +390,12 @@ function togglePanel(panel: Exclude<Panel, null>) {
       <button type="button" onclick={newDoc}>New</button>
       <button type="button" onclick={open} title="Open (Ctrl+O)">Open</button>
       <button type="button" onclick={() => save()} title="Save (Ctrl+S)">Save</button>
-      <select aria-label="Load an example" onchange={chooseExample}>
-        <option value="">Examples…</option>
-        {#each EXAMPLES as ex (ex.name)}<option value={ex.name}>{ex.name}</option>{/each}
+      <button type="button" onclick={() => gallery.show()}>Examples</button>
+      <span class="sep"></span>
+      <select aria-label="Theme" value={currentTheme.name} onchange={chooseTheme} title="Diagram theme (settings.theme)">
+        {#each THEME_NAMES as t (t)}
+          <option value={t}>{THEME_LABELS[t]}{currentTheme.custom && currentTheme.name === t ? " (custom)" : ""}</option>
+        {/each}
       </select>
       <span class="sep"></span>
       <button type="button" onclick={share} title="Copy a link that opens this diagram (nothing is uploaded)">Share</button>

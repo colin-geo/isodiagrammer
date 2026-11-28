@@ -165,8 +165,8 @@ export function scalarText(v: string): string {
 
 const isEmpty = (n: Node | null) => n === null || (isScalar(n) && n.value === null);
 
-/** Top-level sections that `icons:` (and other settings-like keys) should come before. */
-const LATER_SECTIONS = ["types", "groups", "resources", "links", "notes"];
+/** Top-level sections a new root key goes before (its own section is never in the way). */
+const LATER_SECTIONS = ["icons", "types", "groups", "resources", "links", "notes"];
 
 const nestedFlow = (keys: readonly string[], value: string): string =>
   keys.length === 1

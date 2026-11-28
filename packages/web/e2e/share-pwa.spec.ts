@@ -77,7 +77,11 @@ test("installable and works offline after the first visit", async ({ page, conte
   await page.reload();
   await expect(page.locator(".preview .content > svg").first()).toBeVisible();
   // Layout (ELK, in the worker) and the bundled icon packs come from the cache too.
-  await page.getByLabel("Load an example").selectOption("icons.yaml");
+  await page.getByRole("button", { name: "Examples", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Examples" })
+    .getByRole("button", { name: "Icon packs" })
+    .click();
   await expect(page.locator('.preview [data-id="github"]').first()).toBeVisible();
   await expect(page.getByTestId("status")).toContainText("No problems");
   await expect(page.locator('.preview symbol[viewBox="0 0 448 512"]')).toHaveCount(1);

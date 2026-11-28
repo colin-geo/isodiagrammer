@@ -1,0 +1,35 @@
+# A serverless API on the blueprint theme, with Font Awesome icons and a note.
+version: 1
+title: Serverless orders API
+
+settings:
+  theme: blueprint
+  layout: { direction: down }
+
+icons:
+  packs:
+    fa: builtin:fontawesome-free
+
+groups:
+  cloud: { label: Cloud account, style: region }
+
+resources:
+  app: { type: user, icon: fa:solid/mobile-screen, label: Mobile app }
+  gw: { type: loadbalancer, in: cloud, icon: fa:solid/door-open, label: API gateway }
+  orders: { type: function, in: cloud, icon: fa:solid/bolt, label: Orders }
+  events: { type: queue, in: cloud, icon: fa:solid/envelope, label: Order events }
+  fulfil: { type: function, in: cloud, icon: fa:solid/gears, label: Fulfilment }
+  table: { type: database, in: cloud, icon: fa:solid/table, label: Orders table }
+  invoices: { type: storage, in: cloud, icon: fa:solid/file-invoice, label: Invoices }
+
+links:
+  - app -> gw
+  - gw -> orders
+  - orders -> table
+  - { from: orders, to: events, label: publish }
+  - events -> fulfil
+  - fulfil -> invoices
+
+notes:
+  items:
+    - { attachTo: events, text: "Failed messages are retried 3 times, then go to a dead-letter queue." }

@@ -57,6 +57,11 @@ links:
   </section>
 
   <section>
+    <h3>Themes</h3>
+    <p><code>settings: &#123; theme: blueprint &#125;</code>, or use the theme picker in the toolbar: <code>light</code>, <code>dark</code>, <code>blueprint</code>, <code>mono</code> (greyscale, for print). Change single colours with <code>theme: &#123; extends: dark, background: "#101820" &#125;</code>.</p>
+  </section>
+
+  <section>
     <h3>Notes</h3>
     <pre>notes:
   panel: right        # or left, bottom

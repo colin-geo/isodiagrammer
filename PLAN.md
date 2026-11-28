@@ -647,3 +647,17 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - **Found by the offline e2e test:** cached scripts didn't match. Vite's module scripts are requested with an `Origin` header, the server answers `Vary: Origin`, and the precached copies had no `Origin`, so the worker now matches with `ignoreVary`.
 
 **Tests:** 205 unit tests and 27 Playwright tests. The new ones cover a share link opened in a fresh browser (it survives a reload), asking before a link replaces unsaved work, and installability plus working offline: the app shell, ELK layout and Font Awesome icons with the network off.
+
+**Themes** (`scene/theme.ts`):
+- `settings.theme` is `light | dark | blueprint | mono`, or `{ extends, …colours }`, where the colours are the `Theme` fields except `edge`. Unset fields fall back to the base theme.
+- `saturation` (`mono` uses 0) moves resource, group, link and monochrome-icon colours towards grey. Multi-colour icons and images get an SVG `feColorMatrix` filter instead, which resvg also renders.
+- Built-in decals with no colour set (user, internet, cloud) now use the theme's text colour. Before, slate decals were nearly invisible on dark and blueprint.
+- Group labels are lightened rather than darkened on dark paper.
+- The CLI's `--theme` accepts any built-in theme.
+- **Theme picker** (toolbar): the `setTheme` edit op writes `settings.theme`, creating `settings:` above `icons:` and the diagram sections if needed. With a custom theme it changes only `extends`, so the overrides survive. It's one undo step, and the picker follows the text, so undo moves it back.
+
+**Example gallery:**
+- The Examples button opens a `<dialog>` with a card per example: a rendered thumbnail, the title (from `title:`), the first comment line as a description, and the file name.
+- Thumbnails come from a separate compile worker and are shown as SVG data-URI `<img>`s. Inlined, their `icon-N` symbol ids would clash with the preview's. The worker is released when the dialog closes; thumbnails stay cached.
+- The starter comes first. Two new examples: `kubernetes.yaml` (Kubernetes icons, dark) and `serverless.yaml` (Font Awesome, blueprint, a note).
+- Example files may be checked out with CRLF, so the metadata parser normalises line endings.

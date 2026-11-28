@@ -2,6 +2,10 @@ import { expect, type Page, test } from "@playwright/test";
 
 const editor = (page: Page) => page.locator(".cm-content");
 const preview = (page: Page) => page.locator(".preview .content > svg:not(.overlay)");
+const docText = (page: Page) =>
+  editor(page).evaluate((el) =>
+    [...el.querySelectorAll(".cm-line")].map((l) => l.textContent).join("\n"),
+  );
 
 /** Replace the editor's whole document by typing (exercises the real input path). */
 async function setDoc(page: Page, text: string) {
@@ -101,10 +105,38 @@ test("work is autosaved across reloads", async ({ page }) => {
   await expect(page.getByTestId("doc-name")).toContainText("checkout-platform.yaml");
 });
 
-test("examples menu loads an example", async ({ page }) => {
-  await page.getByLabel("Load an example").selectOption("showcase.yaml");
+test("the example gallery shows rendered thumbnails and opens an example", async ({ page }) => {
+  await page.getByRole("button", { name: "Examples", exact: true }).click();
+  const gallery = page.getByRole("dialog", { name: "Examples" });
+  await expect(gallery).toBeVisible();
+  await expect(gallery.getByRole("button", { name: "Kubernetes shop" })).toBeVisible();
+  // every card gets a rendered thumbnail
+  const cards = gallery.locator(".card");
+  await expect(gallery.locator(".thumb img")).toHaveCount(await cards.count(), { timeout: 15000 });
+  expect(await gallery.locator(".thumb img").first().getAttribute("src")).toMatch(
+    /^data:image\/svg\+xml/,
+  );
+  await gallery.getByRole("button", { name: "Showcase" }).click();
+  await expect(gallery).toBeHidden();
   await expect(page.getByTestId("doc-name")).toHaveText("showcase.yaml");
   await expect(page.locator('.preview [data-id="jobs"]').first()).toBeVisible();
+});
+
+test("the theme picker writes settings.theme as one undo step", async ({ page }) => {
+  await setDoc(page, "version: 1\nresources:\n  web: {}\n");
+  await expect(page.locator('.preview [data-id="web"]').first()).toBeVisible();
+  const picker = page.getByLabel("Theme");
+  await expect(picker).toHaveValue("light");
+  await picker.selectOption("blueprint");
+  await expect.poll(() => docText(page)).toContain("settings:\n  theme: blueprint");
+  await expect(page.locator(".preview .content > svg > rect").first()).toHaveAttribute(
+    "fill",
+    "#0b3a7e",
+  );
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(() => docText(page)).not.toContain("theme");
+  await expect(picker).toHaveValue("light");
 });
 
 test("zoom controls and fit", async ({ page }) => {
