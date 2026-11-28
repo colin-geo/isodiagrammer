@@ -14,6 +14,8 @@ import {
   hasErrors,
   layoutInfo,
   pinAllOp,
+  THEME_NAMES,
+  type ThemeName,
   VERSION,
 } from "@isodiagrammer/core";
 import { nodeIconProvider } from "./icons.ts";
@@ -22,7 +24,7 @@ import { IconsUsageError, importCommand, listCommand } from "./icons-cmd.ts";
 const HELP = `isodiagram ${VERSION} — isometric infrastructure diagrams from YAML
 
 Usage:
-  isodiagram render <file.yaml> -o <out.svg|out.png> [--scale 2] [--theme light|dark] [--watch]
+  isodiagram render <file.yaml> -o <out.svg|out.png> [--scale 2] [--theme <name>] [--watch]
   isodiagram validate <file.yaml>... [--format text|json]
   isodiagram freeze <file.yaml> [--stdout]
                                     Pin every auto-placed node: write its computed at: into
@@ -37,7 +39,7 @@ Usage:
 Options:
   -o, --output <path>   Output file; format from extension (.svg or .png)
       --scale <n>       PNG scale factor (default 2)
-      --theme <name>    Override settings.theme
+      --theme <name>    Override settings.theme: light, dark, blueprint or mono
   -w, --watch           Re-render when the input file changes
       --icon-pack <n=src> Add or override an icon pack (repeatable): a folder, a
                           pack.json path/URL, or builtin:fontawesome-free|kubernetes
@@ -79,8 +81,8 @@ export async function main(argv: string[]): Promise<number> {
   }
 
   const theme = values.theme;
-  if (theme !== undefined && theme !== "light" && theme !== "dark")
-    throw new UsageError(`--theme must be light or dark`);
+  if (theme !== undefined && !(THEME_NAMES as readonly string[]).includes(theme))
+    throw new UsageError(`--theme must be one of ${THEME_NAMES.join(", ")}`);
   const packs = parsePackArgs(values["icon-pack"] ?? []);
   const compileFile = (file: string) => compileWith(file, theme, packs);
 
@@ -191,7 +193,7 @@ async function compileWith(file: string, theme: string | undefined, packs: Recor
     icons: nodeIconProvider(dirname(resolve(file))),
     packs,
     ids: false,
-    ...(theme ? { theme: theme as "light" | "dark" } : {}),
+    ...(theme ? { theme: theme as ThemeName } : {}),
   });
   return { result, text };
 }

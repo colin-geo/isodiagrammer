@@ -16,6 +16,7 @@ import {
   type SideName,
 } from "../dsl/schema.ts";
 import { type SourceMap, withRange } from "../parse/parse.ts";
+import type { ThemeSpec } from "../scene/theme.ts";
 import { CATALOG, DEFAULT_VISUAL } from "./catalog.ts";
 import { contrastInk, shade } from "./color.ts";
 import {
@@ -38,6 +39,8 @@ export interface IconUse {
   size: number;
   opacity: number;
   color: string;
+  /** colour left to the theme (built-in decals like user/internet with no colour set) */
+  themeInk?: boolean;
 }
 
 export interface ResourceModel {
@@ -90,7 +93,7 @@ export interface ResolvedSettings {
   groupPadding: number;
   direction: DirectionName;
   canvas: { at: Vec2 | undefined; size: Vec2 | undefined; padding: number };
-  theme: "light" | "dark";
+  theme: ThemeSpec;
 }
 
 export interface Model {
@@ -368,6 +371,12 @@ export async function resolveDiagram(
         size: icon.size ?? (shape === "decal" ? 1 : 0.6),
         opacity: icon.opacity ?? 1,
         color: icon.color ?? (shape === "decal" ? color : contrastInk(shade(color, 0.25))),
+        ...(shape === "decal" &&
+        icon.color === undefined &&
+        r.color === undefined &&
+        typeDef?.color === undefined
+          ? { themeInk: true }
+          : {}),
       });
     }
 

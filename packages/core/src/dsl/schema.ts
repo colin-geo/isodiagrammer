@@ -125,6 +125,36 @@ export const Link = z.union([
   LinkObject,
 ]);
 
+export const ThemeName = z
+  .enum(["light", "dark", "blueprint", "mono"])
+  .describe("light, dark, blueprint (white on blue) or mono (greyscale, for print)");
+
+export const Theme = z.union([
+  ThemeName,
+  z
+    .strictObject({
+      extends: ThemeName.optional().describe("The built-in theme to start from (default light)"),
+      background: Color.optional(),
+      paper: Color.optional().describe("Canvas and notes panel"),
+      gridMinor: Color.optional(),
+      gridMajor: Color.optional(),
+      text: Color.optional(),
+      mutedText: Color.optional().describe("Link labels and secondary text"),
+      link: Color.optional().describe("Default link colour"),
+      halo: Color.optional().describe("Outline behind labels; usually the paper colour"),
+      note: Color.optional().describe("Note markers"),
+      noteInk: Color.optional().describe("Numbers on note markers"),
+      groupFillOpacity: z.number().min(0).max(1).optional(),
+      saturation: z
+        .number()
+        .min(0)
+        .max(1)
+        .optional()
+        .describe("Colour saturation of resources, groups, links and icons (0 = greyscale)"),
+    })
+    .describe("A built-in theme with some colours changed"),
+]);
+
 export const Settings = z.strictObject({
   view: z
     .strictObject({
@@ -148,7 +178,7 @@ export const Settings = z.strictObject({
       padding: z.number().min(0).optional(),
     })
     .optional(),
-  theme: z.enum(["light", "dark"]).optional(),
+  theme: Theme.optional(),
 });
 
 export const PackName = z

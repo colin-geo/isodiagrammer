@@ -26,6 +26,15 @@ export function shade(color: string, amount: number): string {
   return toHex(rgb.map((v) => v + (target - v) * t));
 }
 
+/** Move a colour towards grey: saturation 1 leaves it as is, 0 makes it greyscale. */
+export function saturate(color: string, saturation: number): string {
+  const rgb = parseHex(color);
+  if (!rgb || saturation === 1) return color;
+  const [r, g, b] = rgb;
+  const grey = 0.299 * r + 0.587 * g + 0.114 * b;
+  return toHex(rgb.map((v) => grey + (v - grey) * saturation));
+}
+
 /** Relative luminance (0–1), used to pick a contrasting icon colour. */
 export function luminance(color: string): number {
   const rgb = parseHex(color);

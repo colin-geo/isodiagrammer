@@ -6,7 +6,7 @@
  */
 import type { Placed, Placement } from "../layout/place.ts";
 import type { RoutedLink } from "../layout/route.ts";
-import { shade } from "../resolve/color.ts";
+import { luminance, saturate, shade } from "../resolve/color.ts";
 import type { IconPackInfo, LoadedIcon } from "../resolve/icons.ts";
 import type { GroupModel, IconUse, Model, ResourceModel, Vec2 } from "../resolve/resolve.ts";
 import { depthOrder } from "./depth.ts";
@@ -29,7 +29,7 @@ import {
   type ScreenBox,
 } from "./labels.ts";
 import { noteItems } from "./notes.ts";
-import { THEMES, type Theme, textWidth } from "./theme.ts";
+import { resolveTheme, type Theme, textWidth } from "./theme.ts";
 
 export type Prim =
   | {
@@ -87,11 +87,13 @@ const pathOf = (pts: readonly Pt[], close = true) =>
   `M${pts.map(([x, y]) => `${x} ${y}`).join(" L")}${close ? " Z" : ""}`;
 
 export function buildScene(
-  model: Model,
+  input: Model,
   placement: Placement,
   routes: readonly RoutedLink[],
 ): Scene {
-  const theme = THEMES[model.settings.theme];
+  const theme = resolveTheme(input.settings.theme);
+  const inked = withThemeInk(input, theme);
+  const model = theme.saturation === 1 ? inked : desaturated(inked, theme.saturation);
   const rot = model.settings.rotation;
   const bounds: Bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
   const grow = ([x, y]: Pt) => {
@@ -395,6 +397,33 @@ export function buildScene(
 
 // ---------------------------------------------------------------------------------------
 
+/** Icons whose colour is left to the theme (see IconUse.themeInk) take its text colour. */
+function withThemeInk(model: Model, theme: Theme): Model {
+  if (!model.resources.some((r) => r.icons.some((i) => i.themeInk))) return model;
+  return {
+    ...model,
+    resources: model.resources.map((r) => ({
+      ...r,
+      icons: r.icons.map((i) => (i.themeInk ? { ...i, color: theme.text } : i)),
+    })),
+  };
+}
+
+/** The model with every resource, group, link and icon colour moved towards grey. */
+function desaturated(model: Model, s: number): Model {
+  const c = (color: string) => saturate(color, s);
+  return {
+    ...model,
+    resources: model.resources.map((r) => ({
+      ...r,
+      color: c(r.color),
+      icons: r.icons.map((i) => ({ ...i, color: c(i.color) })),
+    })),
+    groups: model.groups.map((g) => ({ ...g, color: c(g.color) })),
+    links: model.links.map((l) => (l.color ? { ...l, color: c(l.color) } : l)),
+  };
+}
+
 /** The point halfway along a polyline. */
 function midpoint(pts: readonly Pt[]): Pt {
   const lens = pts
@@ -468,7 +497,8 @@ function groupItem(g: GroupModel, v: Rect, theme: Theme, P: ProjectFn): SceneIte
         text: g.label,
         size: GROUP_LABEL.size,
         weight: GROUP_LABEL.weight,
-        fill: shade(g.color, -0.25),
+        // darker than the outline on light paper, lighter on dark paper
+        fill: shade(g.color, luminance(theme.paper) < 0.3 ? 0.45 : -0.25),
         anchor: "start",
         matrix: m,
       },
