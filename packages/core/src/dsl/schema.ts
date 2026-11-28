@@ -174,6 +174,29 @@ export const Icons = z.strictObject({
   aliases: z.record(Id, IconRef).optional().describe("Reusable icons, referenced as @name"),
 });
 
+export const NotePanel = z.enum(["right", "left", "bottom"]);
+
+export const NoteItem = z.union([
+  z.string().min(1),
+  z.strictObject({
+    text: z.string().min(1).describe("The note; a YAML block scalar (|) keeps line breaks"),
+    // Not `Id`: default link ids look like `web->db`.
+    attachTo: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        "Group, resource or link id (e.g. web->db): it gets a numbered marker that matches the note",
+      ),
+  }),
+]);
+
+export const Notes = z.strictObject({
+  panel: NotePanel.optional().describe("Where the notes panel goes (default right)"),
+  title: z.string().optional().describe('Panel heading (default "Notes"; "" for none)'),
+  items: z.array(NoteItem).describe('Notes: "text" or { text, attachTo }'),
+});
+
 export const DiagramDsl = z.strictObject({
   version: z.literal(1),
   title: z.string().optional(),
@@ -202,6 +225,7 @@ export const DiagramDsl = z.strictObject({
     .array(Link)
     .optional()
     .describe('Connections: "a -> b", "a <-> b", "a -- b" or { from, to, … }'),
+  notes: Notes.optional().describe("Numbered notes in a panel beside the diagram"),
 });
 
 export type DiagramDsl = z.infer<typeof DiagramDsl>;
@@ -214,6 +238,7 @@ export type FaceName = z.infer<typeof Face>;
 export type ShapeName = z.infer<typeof Shape>;
 export type SideName = z.infer<typeof Side>;
 export type DirectionName = z.infer<typeof Direction>;
+export type NotePanelName = z.infer<typeof NotePanel>;
 
 /** JSON Schema for editors (CodeMirror, VS Code `yaml.schemas`). */
 export function dslJsonSchema(): object {

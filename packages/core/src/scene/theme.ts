@@ -9,6 +9,9 @@ export interface Theme {
   halo: string;
   groupFillOpacity: number;
   edge: number;
+  /** note markers */
+  note: string;
+  noteInk: string;
 }
 
 export const THEMES: Record<"light" | "dark", Theme> = {
@@ -23,6 +26,8 @@ export const THEMES: Record<"light" | "dark", Theme> = {
     halo: "#ffffff",
     groupFillOpacity: 0.08,
     edge: -0.35,
+    note: "#f59e0b",
+    noteInk: "#1c1917",
   },
   dark: {
     background: "#020617",
@@ -35,6 +40,8 @@ export const THEMES: Record<"light" | "dark", Theme> = {
     halo: "#0f172a",
     groupFillOpacity: 0.16,
     edge: -0.45,
+    note: "#fbbf24",
+    noteInk: "#1c1917",
   },
 };
 

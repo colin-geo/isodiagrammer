@@ -28,6 +28,7 @@ import {
   polygonHitsBox,
   type ScreenBox,
 } from "./labels.ts";
+import { noteItems } from "./notes.ts";
 import { THEMES, type Theme, textWidth } from "./theme.ts";
 
 export type Prim =
@@ -60,7 +61,7 @@ export type Layer = "floor" | "solids" | "overlay";
 export interface SceneItem {
   /** node or link id, for hit-testing (`data-id`) */
   id?: string;
-  role: "grid" | "group" | "resource" | "link" | "label";
+  role: "grid" | "group" | "resource" | "link" | "label" | "note";
   layer: Layer;
   prims: Prim[];
 }
@@ -354,6 +355,28 @@ export function buildScene(
   }
   items.push(...labels, ...linkLabels);
 
+  // ---- notes: markers on their targets, and a panel outside the diagram ------------------
+  if (model.notes) {
+    const anchors = new Map<string, Pt>();
+    for (const r of model.resources) {
+      const p = placement.get(r.id);
+      if (!p) continue;
+      const v = view(p);
+      // above the top (back) corner of the solid, so the marker doesn't cover its icon
+      const [x, y] = project(v.x, v.y, r.shape === "plane" ? 0 : Math.max(0, r.height));
+      anchors.set(r.id, [x, y - 14]);
+    }
+    for (const g of model.groups) {
+      const p = placement.get(g.id);
+      if (!p) continue;
+      const v = view(p);
+      anchors.set(g.id, project(v.x, v.y));
+    }
+    for (const { link, points } of routes)
+      anchors.set(link.id, midpoint(points.map(([x, y]) => project(x, y))));
+    items.push(...noteItems(model.notes, anchors, { ...bounds }, theme, grow));
+  }
+
   const layerRank: Record<Layer, number> = { floor: 0, solids: 1, overlay: 2 };
   // Stable sort keeps the order within each layer.
   const ordered = items
@@ -371,6 +394,24 @@ export function buildScene(
 }
 
 // ---------------------------------------------------------------------------------------
+
+/** The point halfway along a polyline. */
+function midpoint(pts: readonly Pt[]): Pt {
+  const lens = pts
+    .slice(1)
+    .map((p, i) => Math.hypot(p[0] - (pts[i] as Pt)[0], p[1] - (pts[i] as Pt)[1]));
+  let left = lens.reduce((a, b) => a + b, 0) / 2;
+  for (let i = 0; i < lens.length; i++) {
+    const len = lens[i] as number;
+    if (left <= len && len > 0) {
+      const a = pts[i] as Pt;
+      const b = pts[i + 1] as Pt;
+      return [a[0] + ((b[0] - a[0]) * left) / len, a[1] + ((b[1] - a[1]) * left) / len];
+    }
+    left -= len;
+  }
+  return pts[0] ?? [0, 0];
+}
 
 function canvasRect(model: Model, placement: Placement): Rect {
   const c = model.settings.canvas;

@@ -27,3 +27,11 @@ links:
   - lb -> web
   - web -> db
   - { from: web, to: cache, label: sessions, style: dashed }
+
+notes:
+  panel: right
+  items:
+    - { attachTo: db, text: "Multi-AZ, nightly snapshots kept for 35 days" }
+    - { attachTo: cache, text: Session data only; safe to flush }
+    - { attachTo: web->db, text: TLS with IAM auth }
+    - Costs are estimated for eu-west-1 on-demand pricing.

@@ -368,7 +368,7 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 
 - Pack format, bundled Font Awesome Free and Kubernetes, custom folder/URL/zip packs, picker, Credits page, `icons import`.
 
-**M6: Polish and publish**
+**M6: Polish and publish** 🚧 in progress, notes in §20
 
 - Notes overlay (`notes:` in §4.1), which wasn't scheduled in any earlier milestone.
 - Themes, example gallery, docs site (DSL reference generated from the schema), share links, PWA.
@@ -599,7 +599,7 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - **GCP:** `bigquery`.
 - **Generic:** the folder path.
 - Light/dark variants stay separate icons.
-- It's tested against synthetic archives shaped like the current downloads, **not against real vendor zips**. Check it with a real download before relying on the ids, and adjust the heuristics if a layout differs.
+- Unit tests use synthetic archives shaped like the downloads. The maintainer checked the result against the real AWS, Azure and Google Cloud downloads (2026-11-28) and the icons looked right.
 
 **Zips:** fflate, platform-neutral. Nested zips are unpacked in place, `__MACOSX` and dotfiles are skipped, and limits (20,000 files, 300 MB) guard against zip bombs.
 
@@ -621,3 +621,15 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - The panel overlays the right of the preview, as Help does. Resources under it can be reached by panning, or selected from the editor. Fit doesn't account for the open panel yet.
 
 **Tests:** 196 unit tests, plus 4 new Playwright tests (24 in total): pick with pack declaration and one-step undo/redo, insert at the cursor, drag onto a resource reusing a declared pack name, and a vendor-zip upload that renders, survives a reload and appears in Credits.
+
+---
+
+## 20. M6 notes (2026-11-28, in progress)
+
+**Notes overlay** (`scene/notes.ts`):
+- `notes: { panel?: right | left | bottom, title?, items: [ "text" | { text, attachTo? } ] }`. `attachTo` takes a group, resource or link id. It's a plain string rather than `Id`, because default link ids look like `web->db`.
+- Only attached notes are numbered, in document order, so every number on the panel has a marker on the diagram. Unattached notes get a bullet. An unknown target is `E_UNKNOWN_NOTE_TARGET`, and the note is still listed.
+- **Markers** are amber circles (`theme.note`/`noteInk`). On a resource the marker sits just above the top back corner, so it doesn't cover the face icon; on a group, at its back corner; on a link, at the halfway point of the route. Several notes on one target sit side by side.
+- Markers carry the target's `data-id`, so clicking one in the preview selects the node.
+- **Panel:** placed outside the diagram's bounds (40 px gap), top-aligned for left/right, and below for bottom, where it's as wide as the diagram (up to 640 px of text). Text is word-wrapped with the engine's approximate metrics, and explicit line breaks are kept.
+- **Not yet:** markers aren't avoided by links and labels, and the panel's text metrics share the font-consistency caveat (§13).
