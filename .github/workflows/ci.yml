@@ -19,6 +19,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test:run
+      # Also renders every diagram in the docs, failing on any problem.
+      - run: pnpm docs:build
 
   e2e:
     runs-on: ubuntu-latest

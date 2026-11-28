@@ -1,0 +1,7 @@
+# Written by scripts/generate.ts
+/reference/dsl.md
+/reference/types.md
+/examples.md
+/public/generated/
+.vitepress/cache/
+.vitepress/dist/

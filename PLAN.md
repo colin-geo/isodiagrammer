@@ -661,3 +661,16 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - Thumbnails come from a separate compile worker and are shown as SVG data-URI `<img>`s. Inlined, their `icon-N` symbol ids would clash with the preview's. The worker is released when the dialog closes; thumbnails stay cached.
 - The starter comes first. Two new examples: `kubernetes.yaml` (Kubernetes icons, dark) and `serverless.yaml` (Font Awesome, blueprint, a note).
 - Example files may be checked out with CRLF, so the metadata parser normalises line endings.
+
+**Docs site** (`packages/docs`, VitePress 1.6):
+- **Guides** (hand-written): getting started, layout and pinning, links, icons, themes, notes, the web editor and the CLI. The diagnostics page includes `docs/diagnostics.md`, so that stays the single copy.
+- **Generated before every build** by `scripts/generate.ts` (output is gitignored):
+  - **DSL reference** from `dslJsonSchema()`: one section per object, with each key's type written the way you'd write it in YAML (`[x, y]`, `` `solid` · `dashed` ``, `map of id → object`). Shapes used in several places are listed once, named by their zod `meta({ title })` (the icon object).
+  - **Built-in types** from `CATALOG` and `GLYPHS`, with a rendered picture of every type.
+  - **Examples** from `examples/`, and **theme previews** from `guide/theme-sample.yaml` in each built-in theme.
+- **Live snippets:** a fenced block marked ` ```yaml diagram ` shows its YAML with the rendered diagram beneath it. Rendering is async and markdown-it isn't, so the generator pre-renders each block to a file named by a hash of its content, and a small markdown-it plugin adds the `<img>`. The build fails on any problem in a docs diagram (examples may show warnings on purpose), and CI runs `pnpm docs:build`, so the docs' YAML can't go stale.
+- **Schema descriptions:** every key now has one, with its default, and a core test enforces it. They're also the editor's hover docs. VitePress reads a trailing `{…}` in a table cell as attributes, so code samples in descriptions are in backticks, and the generator escapes braces and angle brackets outside them.
+- **Hosting is not decided:** `DOCS_BASE` sets the base path (e.g. `/isodiagrammer/` for GitHub Pages), and `ISODIAGRAM_EDITOR_URL` adds "Open in the editor" share links to every diagram, plus a nav link to the editor. Neither is set yet.
+- `pnpm docs:dev` / `pnpm docs:build`; `preview` uses port 4174, since the e2e server uses 4173.
+
+**Tests:** 230 unit tests and 28 Playwright tests.

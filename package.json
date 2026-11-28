@@ -14,7 +14,9 @@
     "test:run": "vitest run",
     "dev": "pnpm --filter @isodiagrammer/web dev",
     "build": "pnpm --filter @isodiagrammer/web build",
-    "e2e": "pnpm --filter @isodiagrammer/web e2e"
+    "e2e": "pnpm --filter @isodiagrammer/web e2e",
+    "docs:dev": "pnpm --filter @isodiagrammer/docs dev",
+    "docs:build": "pnpm --filter @isodiagrammer/docs build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",

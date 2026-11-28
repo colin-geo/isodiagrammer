@@ -1,0 +1,20 @@
+# The diagram drawn in every theme on the Themes page.
+version: 1
+title: Theme sample
+icons:
+  packs:
+    fa: builtin:fontawesome-free
+groups:
+  vpc: { label: VPC, style: zone }
+resources:
+  users: { type: user, label: Customers }
+  lb: { type: loadbalancer, in: vpc }
+  web: { type: server, in: vpc, icon: fa:solid/globe }
+  db: { type: database, in: vpc }
+links:
+  - users -> lb
+  - lb -> web
+  - { from: web, to: db, label: SQL, style: dashed }
+notes:
+  items:
+    - { attachTo: db, text: Nightly backups }
