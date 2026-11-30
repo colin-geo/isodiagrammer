@@ -379,7 +379,7 @@ function togglePanel(panel: Exclude<Panel, null>) {
 <div class="app">
   <header class="toolbar">
     <div class="brand">
-      <img src="/favicon.svg" alt="" width="20" height="20" />
+      <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" width="20" height="20" />
       <span>Isometric Diagrammer</span>
     </div>
     <div class="file" title={name}>

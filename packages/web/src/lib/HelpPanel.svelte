@@ -92,6 +92,7 @@ links:
 
   <section>
     <h3>About</h3>
+    <p>Guides, the full DSL reference and examples are in the <a href="https://colin-geo.github.io/isodiagrammer/" target="_blank" rel="noopener">documentation</a>.</p>
     <p>Icon pack licences and the open-source libraries behind this app: <button type="button" class="link" onclick={oncredits}>Credits</button></p>
   </section>
 </aside>

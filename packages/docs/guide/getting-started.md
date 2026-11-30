@@ -4,7 +4,7 @@ Isometric Diagrammer turns a YAML description of your infrastructure into an iso
 
 It comes in two parts that share one engine, so a diagram looks the same in both:
 
-- **The web editor**: YAML on the left, a live preview on the right, with autocomplete, drag-and-drop, icon picker and export. Nothing is uploaded; your work stays in the browser.
+- **[The web editor](https://colin-geo.github.io/isodiagrammer/app/)**: YAML on the left, a live preview on the right, with autocomplete, drag-and-drop, icon picker and export. Nothing is uploaded; your work stays in the browser.
 - **The CLI** (`isodiagram`): renders, validates and pins diagrams from the command line, for docs builds and CI.
 
 ## Your first diagram
