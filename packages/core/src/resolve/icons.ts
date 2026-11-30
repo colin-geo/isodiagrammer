@@ -13,12 +13,39 @@ export interface LoadedIcon {
   monochrome: boolean;
 }
 
+/** Licence and attribution of a pack, shown on the Credits page and in exported metadata. */
+export interface IconPackInfo {
+  name: string;
+  version?: string;
+  license?: string;
+  attribution?: string;
+  homepage?: string;
+}
+
+/** An opened icon pack (PLAN.md §8.1); icons are addressed by id, e.g. `solid/database`. */
+export interface IconPack {
+  info: IconPackInfo;
+  load(id: string): Promise<LoadedIcon | undefined>;
+}
+
 export interface IconProvider {
   /** Resolve a non-builtin source (path / URL / data URI) to an icon, or undefined if missing. */
   load(src: string): Promise<LoadedIcon | undefined>;
+  /**
+   * Open a pack declared under `icons.packs`: `builtin:<name>`, a folder, or a pack.json
+   * path/URL. Undefined if it can't be found (or the platform has no packs).
+   */
+  pack?(src: string): Promise<IconPack | undefined>;
 }
 
 export const noIcons: IconProvider = { load: async () => undefined };
+
+/** `name:rest` where name could be a pack name (single letters are Windows drives). */
+export function splitPackRef(src: string): { pack: string; id: string } | undefined {
+  const m = /^([A-Za-z_][A-Za-z0-9_-]+):(?!\/\/)(.+)$/.exec(src);
+  if (!m || /^(builtin|data|https?|file)$/i.test(m[1] as string)) return undefined;
+  return { pack: m[1] as string, id: m[2] as string };
+}
 
 export async function loadIcon(
   src: string,

@@ -2,6 +2,7 @@
  * Stage 6: scene → self-contained SVG string. Deterministic: fixed number formatting,
  * fixed attribute order, symbols emitted in first-use order.
  */
+import type { IconPackInfo } from "../resolve/icons.ts";
 import type { Prim, Scene } from "../scene/build.ts";
 import { FONT_FAMILY } from "../scene/theme.ts";
 
@@ -69,6 +70,12 @@ function prim(p: Prim): string {
   }
 }
 
+/** "Font Awesome Free 7.3.1 (CC BY 4.0, https://fontawesome.com)" */
+function creditLine(c: IconPackInfo): string {
+  const extra = [c.attribution ?? c.license, c.homepage].filter(Boolean).join(", ");
+  return `${c.name}${c.version ? ` ${c.version}` : ""}${extra ? ` (${extra})` : ""}`;
+}
+
 export interface RenderOptions {
   /** include data-id attributes for hit-testing (default true) */
   ids?: boolean;
@@ -89,6 +96,8 @@ export function renderSvg(scene: Scene, opts: RenderOptions = {}): string {
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${n(x)} ${n(y)} ${n(w)} ${n(h)}" width="${n(Math.ceil(w))}" height="${n(Math.ceil(h))}" font-family="${esc(FONT_FAMILY)}">`,
   );
   if (scene.title) out.push(`<title>${esc(scene.title)}</title>`);
+  if (scene.credits.length > 0)
+    out.push(`<metadata>Icons: ${esc(scene.credits.map(creditLine).join("; "))}</metadata>`);
 
   const used = new Set<string>();
   for (const it of scene.items) for (const p of it.prims) if (p.kind === "icon") used.add(p.symbol);

@@ -14,10 +14,13 @@ export { type DiagramDsl, dslJsonSchema } from "./dsl/schema.ts";
 export { applyEdit, diffChange, type EditOp, pinAllOp } from "./edit/ops.ts";
 export {
   applyChanges,
+  getPath,
   removeAt,
   removeKey,
+  scalarText,
   setAt,
   setKey,
+  setPath,
   type TextChange,
 } from "./edit/yaml-edit.ts";
 export { type LayoutInfo, layoutInfo, type NodeInfo } from "./layout/info.ts";
@@ -26,13 +29,17 @@ export { renderSvg } from "./render/svg.ts";
 export { CATALOG } from "./resolve/catalog.ts";
 export { GLYPHS } from "./resolve/glyphs.ts";
 export {
+  type IconPack,
+  type IconPackInfo,
   type IconProvider,
   imageIcon,
   type LoadedIcon,
   mimeForPath,
   noIcons,
+  splitPackRef,
 } from "./resolve/icons.ts";
 export type { Rotation, Vec2 } from "./resolve/resolve.ts";
+export { type ParseSvgOptions, parseSvgIcon, scopeIconIds } from "./resolve/svg-icon.ts";
 export {
   footprintPolygon,
   type Pt,

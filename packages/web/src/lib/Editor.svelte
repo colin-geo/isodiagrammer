@@ -27,7 +27,7 @@ import {
   syntaxHighlighting,
 } from "@codemirror/language";
 import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from "@codemirror/lint";
-import { EditorState } from "@codemirror/state";
+import { ChangeSet, EditorState } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -180,6 +180,28 @@ export function applyOp(op: EditOp) {
   const changes = applyEdit(view.state.doc.toString(), op);
   if (changes.length === 0) return;
   view.dispatch({ changes, userEvent: "move.preview", annotations: isolateHistory.of("full") });
+}
+
+/**
+ * Insert `text` at the cursor (replacing any selection) and apply `op` too, e.g. declaring the
+ * icon pack a picked reference comes from, as one transaction and one undo step.
+ */
+export function insertWithOp(text: string, op: EditOp | undefined) {
+  if (!view) return;
+  const state = view.state;
+  const first = state.changes(op ? applyEdit(state.doc.toString(), op) : []);
+  const sel = state.selection.main;
+  const from = first.mapPos(sel.from, 1);
+  const to = first.mapPos(sel.to, 1);
+  const second = ChangeSet.of([{ from, to, insert: text }], first.newLength);
+  view.dispatch({
+    changes: first.compose(second),
+    selection: { anchor: from + text.length },
+    scrollIntoView: true,
+    userEvent: "input.icon",
+    annotations: isolateHistory.of("full"),
+  });
+  view.focus();
 }
 
 export function undo() {

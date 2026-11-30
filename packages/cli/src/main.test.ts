@@ -1,8 +1,9 @@
 import { execFile } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { strToU8, zipSync } from "fflate";
 import { describe, expect, test } from "vitest";
 
 const run = promisify(execFile);
@@ -45,7 +46,7 @@ describe("isodiagram CLI", () => {
     expect(readFileSync(out).subarray(1, 4).toString()).toBe("PNG");
   });
 
-  test("local icon files are embedded", async () => {
+  test("local icon files are embedded (SVGs as recolourable symbols)", async () => {
     const dir = tmp();
     writeFileSync(
       join(dir, "logo.svg"),
@@ -55,7 +56,9 @@ describe("isodiagram CLI", () => {
     const r = await cli("render", join(dir, "d.yaml"), "-o", join(dir, "d.svg"));
     expect(r.code).toBe(0);
     expect(r.stderr).not.toContain("W_ICON_NOT_FOUND");
-    expect(readFileSync(join(dir, "d.svg"), "utf8")).toContain("data:image/svg+xml;base64,");
+    expect(readFileSync(join(dir, "d.svg"), "utf8")).toContain(
+      '<symbol id="icon-0" viewBox="0 0 1 1" overflow="visible"><g fill="currentColor"><rect width="1" height="1"/></g></symbol>',
+    );
   });
 
   test("validate: exit 0 for valid files, 1 with file:line:col diagnostics otherwise", async () => {
@@ -116,5 +119,69 @@ describe("isodiagram CLI", () => {
     expect((await cli("render", join(EXAMPLES, "pinned.yaml"), "-o", "x.gif")).code).toBe(2);
     expect((await cli("frobnicate")).code).toBe(2);
     expect((await cli("validate", "/no/such/file.yaml")).code).toBe(2);
+  });
+
+  test("icon packs: bundled, a folder next to the diagram, and --icon-pack", async () => {
+    const dir = tmp();
+    mkdirSync(join(dir, "icons/aws"), { recursive: true });
+    writeFileSync(
+      join(dir, "icons/aws/ec2.svg"),
+      '<svg viewBox="0 0 8 8"><path fill="#ff9900" d="M0 0h8v8z"/></svg>',
+    );
+    const file = join(dir, "d.yaml");
+    writeFileSync(
+      file,
+      `version: 1
+icons:
+  packs: { fa: builtin:fontawesome-free, mine: ./icons }
+resources:
+  db: { icon: fa:solid/database }
+  vm: { icon: mine:aws/ec2 }
+  other: { icon: extra:aws/ec2 }
+`,
+    );
+    const out = join(dir, "d.svg");
+    const r = await cli("render", file, "-o", out, "--icon-pack", `extra=${join(dir, "icons")}`);
+    expect(r.stderr).not.toContain("warning");
+    expect(r.code).toBe(0);
+    const svg = readFileSync(out, "utf8");
+    expect(svg).toContain('viewBox="0 0 448 512"'); // Font Awesome database
+    expect(svg).toContain('<path fill="currentColor" d="M0 0h8v8z"/>'); // recoloured SVG
+    expect(svg).toContain("<metadata>Icons: Font Awesome Free");
+
+    expect((await cli("validate", file, "--icon-pack", "bad")).code).toBe(2);
+  });
+
+  test("icons import turns a vendor zip into a pack; icons list shows its ids", async () => {
+    const dir = tmp();
+    const icon = (c: string) =>
+      strToU8(`<svg viewBox="0 0 4 4"><path fill="${c}" d="M0 0h4v4z"/></svg>`);
+    writeFileSync(
+      join(dir, "Asset-Package.zip"),
+      zipSync({
+        "Asset-Package/Architecture-Service-Icons_07312024/Arch_Compute/64/Arch_Amazon-EC2_64.svg":
+          icon("#ed7100"),
+        "Asset-Package/Architecture-Service-Icons_07312024/Arch_Compute/16/Arch_Amazon-EC2_16.svg":
+          icon("#000"),
+      }),
+    );
+    const out = join(dir, "aws");
+    const r = await cli("icons", "import", "auto", join(dir, "Asset-Package.zip"), "-o", out);
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain("imported 1 aws icons");
+    const manifest = JSON.parse(readFileSync(join(out, "pack.json"), "utf8"));
+    expect(manifest.name).toBe("AWS Architecture Icons");
+    expect(manifest.icons["service/ec2"].file).toBe("service/ec2.svg");
+    expect(readFileSync(join(out, "service/ec2.svg"), "utf8")).toContain("#ed7100");
+
+    const list = await cli("icons", "list", join(out, "pack.json"));
+    expect(list.stdout).toMatch(/^service\/ec2\t/);
+    const k8s = await cli("icons", "list", "builtin:kubernetes", "--search", "pod");
+    expect(k8s.stdout.split("\n")[0]).toMatch(/^resources\/labeled\/pod\t/);
+
+    // Refuses to scatter files into a folder that has other things in it.
+    expect(
+      (await cli("icons", "import", "aws", join(dir, "Asset-Package.zip"), "-o", dir)).code,
+    ).toBe(2);
   });
 });

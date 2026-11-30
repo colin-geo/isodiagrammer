@@ -12,9 +12,11 @@
   },
   "dependencies": {
     "@isodiagrammer/core": "workspace:*",
+    "@isodiagrammer/icons": "workspace:*",
     "@resvg/resvg-js": "^2.6.2"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.11",
+    "fflate": "0.8.3"
   }
 }

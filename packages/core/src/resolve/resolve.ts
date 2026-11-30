@@ -17,7 +17,15 @@ import {
 import { type SourceMap, withRange } from "../parse/parse.ts";
 import { CATALOG, DEFAULT_VISUAL } from "./catalog.ts";
 import { contrastInk, shade } from "./color.ts";
-import { type IconProvider, type LoadedIcon, loadIcon } from "./icons.ts";
+import {
+  type IconPack,
+  type IconPackInfo,
+  type IconProvider,
+  type LoadedIcon,
+  loadIcon,
+  splitPackRef,
+} from "./icons.ts";
+import { scopeIconIds } from "./svg-icon.ts";
 
 export type Vec2 = [number, number];
 export type Rotation = 0 | 90 | 180 | 270;
@@ -92,7 +100,14 @@ export interface Model {
   links: LinkModel[];
   /** symbol id → icon */
   icons: Map<string, LoadedIcon>;
+  /** packs that at least one rendered icon came from, in declaration order */
+  credits: IconPackInfo[];
 }
+
+const iconHint = (ref: { pack: string; id: string }) =>
+  ref.id.includes("/")
+    ? undefined
+    : `Pack icon ids often include a folder, e.g. ${ref.pack}:solid/${ref.id}`;
 
 const GROUP_COLORS = { region: "#64748b", zone: "#0ea5e9", plain: "#94a3b8" } as const;
 
@@ -100,6 +115,8 @@ export async function resolveDiagram(
   dsl: DiagramDsl,
   sm: SourceMap,
   iconProvider: IconProvider,
+  /** pack name → source, overriding or adding to icons.packs (e.g. the CLI's --icon-pack) */
+  packOverrides: Record<string, string> = {},
 ): Promise<{ model: Model; diagnostics: Diagnostic[] }> {
   const diagnostics: Diagnostic[] = [];
   const err = (
@@ -186,7 +203,50 @@ export async function resolveDiagram(
   const symbols = new Map<string, string>(); // src → symbol id
   const icons = new Map<string, LoadedIcon>();
   const missing = new Set<string>();
-  const iconCache = new Map<string, Promise<LoadedIcon | undefined>>();
+  const iconCache = new Map<string, Promise<LoadedIcon | null | undefined>>();
+
+  const packSources = { ...(dsl.icons?.packs ?? {}), ...packOverrides };
+  const packs = new Map<string, Promise<IconPack | undefined>>();
+  const usedPacks = new Set<string>();
+  const openPack = (name: string) => {
+    let p = packs.get(name);
+    if (!p) {
+      const src = packSources[name] as string;
+      p = (iconProvider.pack?.(src) ?? Promise.resolve(undefined))
+        .catch(() => undefined)
+        .then((pack) => {
+          if (!pack)
+            err(
+              "W_ICON_PACK_NOT_FOUND",
+              `Icon pack not found: ${src}`,
+              name in (dsl.icons?.packs ?? {}) ? ["icons", "packs", name] : ["icons"],
+            );
+          return pack;
+        });
+      packs.set(name, p);
+    }
+    return p;
+  };
+
+  const fetchIcon = async (src: string, path: DocPath): Promise<LoadedIcon | null | undefined> => {
+    const ref = splitPackRef(src);
+    if (ref && !(ref.pack in packSources)) {
+      err(
+        "E_UNKNOWN_ICON_PACK",
+        `Unknown icon pack "${ref.pack}"`,
+        path,
+        false,
+        `Declare it under icons.packs, e.g. ${ref.pack}: builtin:fontawesome-free`,
+      );
+      return null;
+    }
+    if (!ref) return loadIcon(src, iconProvider);
+    const pack = await openPack(ref.pack);
+    if (!pack) return null; // already reported once for the pack
+    const icon = await pack.load(ref.id);
+    if (icon) usedPacks.add(ref.pack);
+    return icon;
+  };
 
   const symbolFor = async (src: string, path: DocPath): Promise<string | undefined> => {
     const existing = symbols.get(src);
@@ -194,18 +254,23 @@ export async function resolveDiagram(
     if (missing.has(src)) return undefined;
     let p = iconCache.get(src);
     if (!p) {
-      p = loadIcon(src, iconProvider).catch(() => undefined);
+      p = fetchIcon(src, path).catch(() => undefined);
       iconCache.set(src, p);
     }
     const icon = await p;
     if (!icon) {
+      if (missing.has(src)) return undefined;
       missing.add(src);
-      err("W_ICON_NOT_FOUND", `Icon not found: ${src}`, path);
+      // null: the pack problem behind it was already reported
+      if (icon === undefined) {
+        const ref = splitPackRef(src);
+        err("W_ICON_NOT_FOUND", `Icon not found: ${src}`, path, false, ref && iconHint(ref));
+      }
       return undefined;
     }
     const id = `icon-${symbols.size}`;
     symbols.set(src, id);
-    icons.set(id, icon);
+    icons.set(id, { ...icon, body: scopeIconIds(icon.body, id) });
     return id;
   };
 
@@ -402,7 +467,19 @@ export async function resolveDiagram(
   });
 
   return {
-    model: { title: dsl.title, settings, groups, resources, links, icons },
+    model: {
+      title: dsl.title,
+      settings,
+      groups,
+      resources,
+      links,
+      icons,
+      credits: await Promise.all(
+        Object.keys(packSources)
+          .filter((name) => usedPacks.has(name))
+          .map(async (name) => ((await openPack(name)) as IconPack).info),
+      ),
+    },
     diagnostics,
   };
 }

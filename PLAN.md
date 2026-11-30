@@ -364,7 +364,7 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 - Label collision avoidance (link labels currently sit at the path midpoint, even when that's under a box).
 - _Exit:_ a diagram with no `at:` at all looks good, and pinning one node doesn't disturb the others unexpectedly.
 
-**M5: Icons**
+**M5: Icons** ✅ done, notes in §19
 
 - Pack format, bundled Font Awesome Free and Kubernetes, custom folder/URL/zip packs, picker, Credits page, `icons import`.
 
@@ -572,3 +572,52 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - Long layered diagrams come out as a long diagonal strip in isometric. `direction: down` or pins are the workaround, and a wrapping or "grid" layout mode is a possible future option.
 
 **Test counts:** 140 unit tests and 20 Playwright tests. New example: `examples/routing.yaml` (`direction: down`, `via`, `fromSide`/`toSide`).
+
+---
+
+## 19. M5 notes (2026-11-27)
+
+**References:** `icons.packs` maps a name to `builtin:<pack>`, a folder, or a pack.json path/URL. Icons are `name:id`, e.g. `fa:solid/database`. Pack names need at least two characters, because `C:/icons/x.svg` must still read as a path. An undeclared name is `E_UNKNOWN_ICON_PACK`; a pack that can't be opened is one `W_ICON_PACK_NOT_FOUND`, not a warning per icon. Packs open lazily, only when an icon from them is used. The CLI's `--icon-pack name=src` (and `CompileOptions.packs`) overrides or adds to the document's packs.
+
+**SVG icons are rebuilt, not passed through** (`core/resolve/svg-icon.ts`). The preview inserts the SVG with `{@html}`, and packs come from URLs and uploads, so the file is tokenised and only whitelisted shape/paint elements and attributes are written back: no scripts, handlers, foreign content, external `href`/`url()`, entity declarations or editor metadata. `<style>` class/tag rules and `style=""` are inlined as attributes, since Illustrator and Inkscape exports depend on them. Ids are prefixed per symbol so several icons can share a document.
+- **Monochrome detection:** an icon that paints with at most one colour (unfilled shapes count as black; gradients and images make it multi-colour) has that colour turned into `currentColor`. pack.json's `monochrome` forces it either way.
+- Raster files stay `<image>` data URIs.
+
+**Bundled packs** are generated ES modules (`packages/icons/packs/*.js`, `export default JSON.parse("…")`), committed, and rebuilt by `build:packs` from pinned devDependencies, so they work offline and change only on purpose. Font Awesome Free 7.3.1: 2163 icons as `style/name` (`solid/`, `regular/`, `brands/`), plus 720 older names as aliases so FA 4/5 references still resolve. Search terms are kept for the picker. The data is a dynamic import, so Vite puts it in its own chunk (1.76 MB, about 570 KB gzipped) loaded only when a diagram uses the pack; the main bundle doesn't grow. (A plain `.json` import with `with { type: "json" }` worked in Node and the production build but failed in the Vite dev server, which serves JSON as JavaScript while keeping the attribute.)
+
+**Attribution:** exported SVGs get `<metadata>Icons: …</metadata>` for the packs that actually supplied an icon.
+
+**Goldens** use a fake pack provider, so they don't depend on the real Font Awesome data. `examples/icons.yaml` covers packs, aliases with colour, type icons on several faces and a decal.
+
+**Tooling:** the working copy is checked out with CRLF (`core.autocrlf=true`), and Biome's `pnpm lint` reports every CRLF file. Run `biome check --line-ending=lf <files>` on changed files; git stores LF.
+
+**Kubernetes pack:** the 76 SVGs from kubernetes/community `icons/svg` (Apache-2.0, pinned commit `f9a2228`). `build:packs` fetches that commit with a sparse git checkout (or uses `K8S_ICONS_DIR`), so the raw files aren't committed; the generated module is 356 KB (37 KB gzipped). Ids follow the upstream folders, `resources/unlabeled/pod`, `control-plane/labeled/api`, `infrastructure/unlabeled/node`, with `<category>/<name>` aliases (unlabeled where it exists). Upstream abbreviations get search terms (`deploy` → deployment, `sts` → statefulset, …). The icons are multi-colour, so they're stored as sanitised SVG bodies; the sanitiser now also drops ids that nothing references, which Inkscape exports are full of.
+
+**Vendor icons** (`packages/icons/src/vendor.ts`): AWS, Azure and Google Cloud icons stay unbundled (§8.3). The importer works from file names rather than exact folder layouts, which change between releases. It picks one file per icon (SVG over PNG, size nearest 64 px, size tokens like `_64` or `@5x` stripped), and records folder names as tags.
+- **AWS:** `service/ec2`, `resource/ec2-instance`, `group/…`, `category/…`, with the `Amazon-`/`AWS-` prefix dropped.
+- **Azure:** `compute/virtual-machine`, without the numeric prefix.
+- **GCP:** `bigquery`.
+- **Generic:** the folder path.
+- Light/dark variants stay separate icons.
+- It's tested against synthetic archives shaped like the current downloads, **not against real vendor zips**. Check it with a real download before relying on the ids, and adjust the heuristics if a layout differs.
+
+**Zips:** fflate, platform-neutral. Nested zips are unpacked in place, `__MACOSX` and dotfiles are skipped, and limits (20,000 files, 300 MB) guard against zip bombs.
+
+**CLI:** `isodiagram icons import <aws|azure|gcp|generic|auto> <zip|folder> -o <dir> [--name]` writes `pack.json` plus one file per icon. It refuses a non-empty folder that isn't already a pack. `isodiagram icons list <pack> [--search]` prints ids and tags, id matches first.
+
+**Edit ops:** `setIcon` (sets `icon`, or only its `src` when the icon is written as an object, so `faces` etc. survive) and `addPack`. Both build on a new `setPath`, which creates missing maps in the existing style. `icons:` is inserted before the first diagram section, above any comment lines that introduce it. `scalarText` quotes only where a plain scalar wouldn't read back unchanged (`@alias`, spaces, `true`, numbers…). A pick that also declares its pack is still one text change, so one undo step.
+
+**Web:**
+- **Picker** (Icons button): tabs for the bundled packs, packs the document declares, and uploaded packs. It searches ids and tags, with name matches first, and renders 240 tiles at a time.
+  - A click sets the icon on the selected resource, else inserts the reference at the cursor (composed with the pack declaration into one CodeMirror transaction).
+  - Tiles drag onto resources in the preview, which highlights the drop target.
+  - The pack name is the one the document already uses for that source, else `fa` / `k8s` / a slug of the upload's name, made unique.
+- **Uploads** ("Add zip…" / "Add folder…") go into IndexedDB as `local:<name>`, in two stores: metadata (read before each compile, so a replaced pack is picked up) and file bytes (read when opened).
+  - A `pack.json` or plain folder is kept as is; vendor downloads are detected and converted like `icons import`.
+  - `local:` packs only resolve in that browser. Autosave stays in `localStorage`: documents are small, and nothing needed the move.
+- **Credits** (Help → Credits): bundled packs, uploaded packs and libraries, with licences.
+- **Side panels** (Help, Icons, Credits) share one slot; the open one is remembered.
+- **Undo after a pick:** Ctrl+Z in a side panel undoes in the document. Found by driving the app: focus stays on the tile after a click, and nothing handled the key there.
+- The panel overlays the right of the preview, as Help does. Resources under it can be reached by panning, or selected from the editor. Fit doesn't account for the open panel yet.
+
+**Tests:** 196 unit tests, plus 4 new Playwright tests (24 in total): pick with pack declaration and one-step undo/redo, insert at the cursor, drag onto a resource reusing a declared pack name, and a vendor-zip upload that renders, survives a reload and appears in Credits.

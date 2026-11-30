@@ -1,6 +1,13 @@
 <script lang="ts">
-import { type Diagnostic, type EditOp, type LayoutInfo, pinAllOp } from "@isodiagrammer/core";
+import {
+  type Diagnostic,
+  type EditOp,
+  getPath,
+  type LayoutInfo,
+  pinAllOp,
+} from "@isodiagrammer/core";
 import { onDestroy, onMount } from "svelte";
+import CreditsPanel from "./lib/CreditsPanel.svelte";
 import { type CompileResponse, Compiler, createCompileWorker } from "./lib/compiler.ts";
 import DiagnosticsPanel from "./lib/DiagnosticsPanel.svelte";
 import { applyOpToLayout, nodeAtSource } from "./lib/drag.ts";
@@ -9,8 +16,10 @@ import { EXAMPLES, STARTER } from "./lib/examples.ts";
 import { baseName, cleanSvg, download, svgToPng } from "./lib/export.ts";
 import { type FileHandle, openFile, saveFile } from "./lib/files.ts";
 import HelpPanel from "./lib/HelpPanel.svelte";
+import IconPanel from "./lib/IconPanel.svelte";
 import Preview from "./lib/Preview.svelte";
-import { autosave, loadAutosave, loadUi, saveUi } from "./lib/storage.ts";
+import type { IconPick } from "./lib/packs.ts";
+import { autosave, loadAutosave, loadUi, type Panel, saveUi } from "./lib/storage.ts";
 
 const restored = loadAutosave();
 const initialText = restored?.text ?? STARTER?.text ?? "version: 1\n";
@@ -43,6 +52,24 @@ const canPinAll = $derived(
     result.svg !== undefined &&
     errors === 0 &&
     !!lastGoodLayout?.nodes.some((n) => !n.pinned),
+);
+/** The document's icons.packs, for the icon picker. */
+const declaredPacks = $derived.by<Record<string, string>>(() => {
+  try {
+    const v = getPath(text, ["icons", "packs"]);
+    if (!v || typeof v !== "object") return {};
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>).filter(([, s]) => typeof s === "string"),
+    ) as Record<string, string>;
+  } catch {
+    return {};
+  }
+});
+/** The selected resource, which an icon pick applies to. */
+const iconTarget = $derived(
+  selected && lastGoodLayout?.nodes.some((n) => n.id === selected && n.kind === "resource")
+    ? selected
+    : undefined,
 );
 const stale = $derived(
   result !== undefined && result.svg === undefined && lastGoodSvg !== undefined,
@@ -98,6 +125,23 @@ function onPreviewEdit(op: EditOp) {
     if (lastGoodLayout) lastGoodLayout = applyOpToLayout(lastGoodLayout, op);
   } catch (e) {
     message = `Couldn't apply that change: ${(e as Error).message}`;
+  }
+}
+
+/** An icon picked in the picker: set it on the selected resource, or insert it at the cursor. */
+function onIconPick(pick: IconPick) {
+  if (iconTarget)
+    onPreviewEdit({ kind: "setIcon", id: iconTarget, src: pick.ref, pack: pick.pack });
+  else editor.insertWithOp(pick.ref, pick.pack && { kind: "addPack", ...pick.pack });
+}
+
+function onIconDrop(id: string, payload: string) {
+  try {
+    const pick = JSON.parse(payload) as IconPick;
+    if (typeof pick.ref === "string")
+      onPreviewEdit({ kind: "setIcon", id, src: pick.ref, pack: pick.pack });
+  } catch {
+    // not a picker drag
   }
 }
 
@@ -194,6 +238,13 @@ function onkeydown(e: KeyboardEvent) {
   } else if (k === "o") {
     e.preventDefault();
     open();
+  } else if ((k === "z" || k === "y") && (e.target as Element | null)?.closest?.(".panel-wrap")) {
+    // After picking an icon, focus is in the side panel; undo there means the document's undo.
+    // (The editor and preview handle their own keys.)
+    if ((e.target as Element).closest("input, textarea")) return;
+    e.preventDefault();
+    if (k === "y" || e.shiftKey) editor.redo();
+    else editor.undo();
   }
 }
 
@@ -221,15 +272,15 @@ function resizeKey(e: KeyboardEvent) {
   saveUi(ui);
 }
 
-function toggleHelp() {
-  ui.helpOpen = !ui.helpOpen;
+function togglePanel(panel: Exclude<Panel, null>) {
+  ui.panel = ui.panel === panel ? null : panel;
   saveUi(ui);
 }
 </script>
 
 <svelte:window {onkeydown} />
 
-<div class="app" class:help-open={ui.helpOpen}>
+<div class="app">
   <header class="toolbar">
     <div class="brand">
       <img src="/favicon.svg" alt="" width="20" height="20" />
@@ -258,7 +309,8 @@ function toggleHelp() {
         title="Write every auto-placed node's position into the YAML as at:, so later edits can't move it"
       >Pin all</button>
       <span class="sep"></span>
-      <button type="button" class:active={ui.helpOpen} onclick={toggleHelp} aria-pressed={ui.helpOpen}>Help</button>
+      <button type="button" class:active={ui.panel === "icons"} onclick={() => togglePanel("icons")} aria-pressed={ui.panel === "icons"}>Icons</button>
+      <button type="button" class:active={ui.panel === "help"} onclick={() => togglePanel("help")} aria-pressed={ui.panel === "help"}>Help</button>
     </nav>
   </header>
 
@@ -295,9 +347,24 @@ function toggleHelp() {
         onedit={onPreviewEdit}
         onundo={() => editor.undo()}
         onredo={() => editor.redo()}
+        onicondrop={onIconDrop}
       />
-      {#if ui.helpOpen}
-        <div class="help-wrap"><HelpPanel onclose={toggleHelp} /></div>
+      {#if ui.panel === "help"}
+        <div class="panel-wrap">
+          <HelpPanel onclose={() => togglePanel("help")} oncredits={() => togglePanel("credits")} />
+        </div>
+      {:else if ui.panel === "icons"}
+        <div class="panel-wrap">
+          <IconPanel
+            declared={declaredPacks}
+            target={iconTarget}
+            onpick={onIconPick}
+            onpackschanged={() => compiler.update(text, true)}
+            onclose={() => togglePanel("icons")}
+          />
+        </div>
+      {:else if ui.panel === "credits"}
+        <div class="panel-wrap"><CreditsPanel onclose={() => togglePanel("credits")} /></div>
       {/if}
     </section>
   </main>
@@ -428,7 +495,7 @@ function toggleHelp() {
     min-width: 0;
     min-height: 0;
   }
-  .help-wrap {
+  .panel-wrap {
     position: absolute;
     top: 0;
     right: 0;

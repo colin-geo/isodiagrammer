@@ -154,6 +154,112 @@ export const setAt = (text: string, id: string, at: Vec2) => setKey(text, id, "a
 /** Remove `at:`, i.e. unpin a node. */
 export const removeAt = (text: string, id: string) => removeKey(text, id, "at");
 
+/** A string as YAML scalar text: plain where that reads back unchanged, else double-quoted. */
+export function scalarText(v: string): string {
+  const plain =
+    /^[A-Za-z0-9_./][^\s#,[\]{}'"`]*$/.test(v) &&
+    !/:(\s|$)/.test(v) &&
+    !/^(true|false|null|yes|no|on|off|~|[-+]?(\d[\d_]*)?\.?\d*([eE][-+]?\d+)?)$/i.test(v);
+  return plain ? v : JSON.stringify(v);
+}
+
+const isEmpty = (n: Node | null) => n === null || (isScalar(n) && n.value === null);
+
+/** Top-level sections that `icons:` (and other settings-like keys) should come before. */
+const LATER_SECTIONS = ["types", "groups", "resources", "links", "notes"];
+
+const nestedFlow = (keys: readonly string[], value: string): string =>
+  keys.length === 1
+    ? `${keys[0]}: ${scalarText(value)}`
+    : `${keys[0]}: { ${nestedFlow(keys.slice(1), value)} }`;
+
+const nestedBlock = (keys: readonly string[], value: string, indent: string): string =>
+  keys.length === 1
+    ? `${indent}${keys[0]}: ${scalarText(value)}`
+    : `${indent}${keys[0]}:\n${nestedBlock(keys.slice(1), value, `${indent}  `)}`;
+
+/** Add `keys` (nested, ending in `value`) to a map that doesn't have keys[0]. */
+function insertInto(
+  text: string,
+  map: YAMLMap,
+  keys: readonly string[],
+  value: string,
+  root: boolean,
+): TextChange[] {
+  const [mapStart, mapValueEnd] = rangeOf(map);
+  if (map.flow) {
+    const last = map.items.at(-1);
+    if (!last)
+      return [{ from: mapStart + 1, to: mapValueEnd - 1, insert: ` ${nestedFlow(keys, value)} ` }];
+    const lastEnd = last.value ? rangeOf(last.value as Node)[1] : rangeOf(last.key as Node)[1];
+    return [{ from: lastEnd, to: lastEnd, insert: `, ${nestedFlow(keys, value)}` }];
+  }
+  const firstKey = map.items[0]?.key as Node;
+  const indent = " ".repeat(rangeOf(firstKey)[0] - lineStart(text, rangeOf(firstKey)[0]));
+  const block = nestedBlock(keys, value, indent);
+  if (root) {
+    // Before the first diagram section, and above any comment lines that introduce it.
+    const later = map.items.find(
+      (p) => isScalar(p.key) && LATER_SECTIONS.includes(String(p.key.value)),
+    );
+    if (later) {
+      let at = lineStart(text, rangeOf(later.key as Node)[0]);
+      while (at > 0) {
+        const prev = lineStart(text, at - 1);
+        if (!/^\s*#/.test(text.slice(prev, at))) break;
+        at = prev;
+      }
+      return [{ from: at, to: at, insert: `${block}\n\n` }];
+    }
+  }
+  if (text[mapValueEnd - 1] === "\n")
+    return [{ from: mapValueEnd, to: mapValueEnd, insert: `${block}\n` }];
+  return [{ from: mapValueEnd, to: mapValueEnd, insert: `\n${block}` }];
+}
+
+/**
+ * Set a string at a path of map keys from the document root (e.g. icons.packs.fa), creating
+ * missing maps. Comments, order and flow/block style are preserved.
+ */
+export function setPath(text: string, path: readonly string[], value: string): TextChange[] {
+  const doc = parseDocument(text);
+  if (doc.errors.length > 0) throw new Error(`YAML has errors: ${doc.errors[0]?.message}`);
+  let node = doc.contents as Node | null;
+  if (isEmpty(node)) {
+    const sep = text.length > 0 && !text.endsWith("\n") ? "\n" : "";
+    return [
+      { from: text.length, to: text.length, insert: `${sep}${nestedBlock(path, value, "")}\n` },
+    ];
+  }
+  for (let i = 0; i < path.length; i++) {
+    if (!isMap(node))
+      throw new Error(`${path.slice(0, i).join(".") || "document"} is not a mapping`);
+    const pair = findKey(node, path[i] as string);
+    if (!pair) return insertInto(text, node, path.slice(i), value, i === 0);
+    const rest = path.slice(i + 1);
+    const v = pair.value;
+    if (isEmpty(v)) {
+      // `key:` or `key: ~` → fill it in
+      const colon = text.indexOf(":", rangeOf(pair.key)[1]);
+      const to = v ? Math.max(colon + 1, rangeOf(v)[1]) : colon + 1;
+      const insert = rest.length === 0 ? scalarText(value) : `{ ${nestedFlow(rest, value)} }`;
+      return [{ from: colon + 1, to, insert: ` ${insert}` }];
+    }
+    if (rest.length === 0) {
+      const [from, to] = rangeOf(v as Node);
+      return [{ from, to, insert: scalarText(value) }];
+    }
+    node = v;
+  }
+  return [];
+}
+
+/** The value at a path of map keys, as plain JS (undefined if absent or unparseable). */
+export function getPath(text: string, path: readonly string[]): unknown {
+  const v = parseDocument(text).getIn(path);
+  return v && typeof v === "object" && "toJSON" in v ? (v as { toJSON(): unknown }).toJSON() : v;
+}
+
 /** Apply changes (non-overlapping, any order) to a string — used by tests and the CLI. */
 export function applyChanges(text: string, changes: readonly TextChange[]): string {
   return [...changes]

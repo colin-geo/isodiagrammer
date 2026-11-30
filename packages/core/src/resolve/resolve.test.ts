@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { resolveText } from "../test-helpers.ts";
+import type { IconProvider } from "./icons.ts";
 
 const codes = (ds: { code: string }[]) => ds.map((d) => d.code);
 
@@ -65,6 +66,96 @@ resources:
       'version: 1\nresources:\n  a: { icon: "./nope.svg" }\n',
     );
     expect(codes(diagnostics)).toEqual(["W_ICON_NOT_FOUND"]);
+  });
+
+  describe("icon packs", () => {
+    const opened: string[] = [];
+    const packs: IconProvider = {
+      load: async () => undefined,
+      pack: async (src) => {
+        opened.push(src);
+        if (src !== "builtin:test") return undefined;
+        return {
+          info: { name: "Test pack", license: "CC0" },
+          load: async (id) =>
+            id === "solid/db"
+              ? { viewBox: "0 0 1 1", body: '<path id="p" fill="url(#p)"/>', monochrome: true }
+              : undefined,
+        };
+      },
+    };
+
+    test("pack:id resolves through the declared pack; ids are scoped per symbol", async () => {
+      opened.length = 0;
+      const { model, diagnostics } = await resolveText(
+        `version: 1
+icons:
+  packs: { tp: builtin:test, unused: ./elsewhere }
+resources:
+  a: { icon: tp:solid/db }
+  b: { icon: tp:solid/db }
+`,
+        packs,
+      );
+      expect(diagnostics).toEqual([]);
+      expect(opened).toEqual(["builtin:test"]); // packs open lazily
+      expect(model.icons.size).toBe(1);
+      expect(model.icons.get("icon-0")?.body).toBe('<path id="icon-0-p" fill="url(#icon-0-p)"/>');
+      expect(model.credits).toEqual([{ name: "Test pack", license: "CC0" }]);
+    });
+
+    test("unknown pack names, missing packs and missing ids are reported once each", async () => {
+      const { model, diagnostics } = await resolveText(
+        `version: 1
+icons:
+  packs: { tp: builtin:test, gone: builtin:nope }
+resources:
+  a: { icon: fa:solid/db }
+  b: { icon: gone:solid/db }
+  c: { icon: gone:solid/other }
+  d: { icon: tp:db }
+  e: { icon: tp:db }
+`,
+        packs,
+      );
+      expect(codes(diagnostics)).toEqual([
+        "E_UNKNOWN_ICON_PACK",
+        "W_ICON_PACK_NOT_FOUND",
+        "W_ICON_NOT_FOUND",
+      ]);
+      expect(diagnostics[2]?.hint).toContain("tp:solid/db");
+      expect(model.credits).toEqual([]);
+    });
+
+    test("pack overrides add or replace packs", async () => {
+      const { model, diagnostics } = await resolveText(
+        "version: 1\nresources:\n  a: { icon: tp:solid/db }\n",
+        packs,
+        { tp: "builtin:test" },
+      );
+      expect(diagnostics).toEqual([]);
+      expect(model.resources[0]?.icons).toHaveLength(1);
+    });
+
+    test("paths, URLs and data URIs are not pack references", async () => {
+      const seen: string[] = [];
+      await resolveText(
+        `version: 1
+resources:
+  a: { icon: "C:/icons/x.svg" }
+  b: { icon: "https://example.com/x.svg" }
+  c: { icon: "data:image/png;base64,AA==" }
+  d: { icon: ./x.svg }
+`,
+        { load: async (src) => void seen.push(src) },
+      );
+      expect(seen).toEqual([
+        "C:/icons/x.svg",
+        "https://example.com/x.svg",
+        "data:image/png;base64,AA==",
+        "./x.svg",
+      ]);
+    });
   });
 
   test("single id namespace: a resource may not reuse a group id", async () => {

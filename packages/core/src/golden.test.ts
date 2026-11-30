@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { compile } from "./compile.ts";
-import { imageIcon } from "./resolve/icons.ts";
+import { type IconProvider, imageIcon } from "./resolve/icons.ts";
 
 const EXAMPLES = join(import.meta.dirname, "../../../examples");
 const yamlIn = (dir: string) =>
@@ -15,9 +15,17 @@ const yamlIn = (dir: string) =>
     .filter((f) => f.endsWith(".yaml"))
     .sort();
 
-/** Fixed fake icons so goldens don't depend on the filesystem. */
-const testIcons = {
+/** Fixed fake icons and packs so goldens don't depend on the filesystem or real packs. */
+const testIcons: IconProvider = {
   load: async (src: string) => imageIcon(`data:text/plain,${encodeURIComponent(src)}`),
+  pack: async (src: string) => ({
+    info: { name: `Fake ${src}`, license: "test" },
+    load: async (id: string) => ({
+      viewBox: "0 0 24 24",
+      body: `<rect width="24" height="24" fill="currentColor"><title>${id}</title></rect>`,
+      monochrome: true,
+    }),
+  }),
 };
 
 describe("examples render to golden SVGs", () => {

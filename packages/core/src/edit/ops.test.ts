@@ -106,3 +106,92 @@ describe("diffChange", () => {
     expect(diffChange("aa", "aaa")).toEqual({ from: 2, to: 2, insert: "a" });
   });
 });
+
+describe("icon edits", () => {
+  const apply = (text: string, op: EditOp) => applyChanges(text, applyEdit(text, op));
+
+  test("setIcon with a pack declares icons.packs before the diagram sections, in one change", () => {
+    const op: EditOp = {
+      kind: "setIcon",
+      id: "web",
+      src: "fa:solid/server",
+      pack: { name: "fa", src: "builtin:fontawesome-free" },
+    };
+    expect(applyEdit(DOC, op)).toHaveLength(1);
+    const out = apply(DOC, op);
+    expect(out).toBe(`version: 1
+icons:
+  packs:
+    fa: builtin:fontawesome-free
+
+# Layout tweaks below were made by dragging.
+groups:
+  vpc: { label: VPC }          # flow group
+  db-tier:
+    in: vpc                    # nested
+    label: Data
+resources:
+  web: { type: server, in: vpc, icon: fa:solid/server }   # web tier
+  db:
+    type: database   # managed
+    in: db-tier
+    at: [1, 1]       # pinned on purpose
+  users: { type: user }
+`);
+    // A second icon from the same pack doesn't declare it again.
+    const again = apply(out, { ...op, id: "users", src: "fa:solid/user" });
+    expect(again.match(/fontawesome-free/g)).toHaveLength(1);
+    expect((parse(again) as Doc).resources.users?.icon).toBe("fa:solid/user");
+  });
+
+  test("setIcon replaces an existing icon, or just its src when written as an object", () => {
+    const doc = `version: 1
+resources:
+  a: { icon: builtin:server }
+  b:
+    icon: { src: "@db", faces: [left] }   # keep faces
+`;
+    const out = apply(apply(doc, { kind: "setIcon", id: "a", src: "@lock" }), {
+      kind: "setIcon",
+      id: "b",
+      src: "k8s:resources/pod",
+    });
+    expect(out).toBe(`version: 1
+resources:
+  a: { icon: "@lock" }
+  b:
+    icon: { src: k8s:resources/pod, faces: [left] }   # keep faces
+`);
+  });
+
+  test("addPack fills existing icons/packs maps in either style, and skips declared names", () => {
+    expect(
+      apply("version: 1\nicons:\n  aliases: { db: x }\n", {
+        kind: "addPack",
+        name: "k8s",
+        src: "builtin:kubernetes",
+      }),
+    ).toBe("version: 1\nicons:\n  aliases: { db: x }\n  packs:\n    k8s: builtin:kubernetes\n");
+    expect(
+      apply("version: 1\nicons: { packs: { fa: builtin:fontawesome-free } }\n", {
+        kind: "addPack",
+        name: "mine",
+        src: "local:My icons",
+      }),
+    ).toBe(
+      'version: 1\nicons: { packs: { fa: builtin:fontawesome-free, mine: "local:My icons" } }\n',
+    );
+    expect(
+      apply("version: 1\nicons:\n", {
+        kind: "addPack",
+        name: "fa",
+        src: "builtin:fontawesome-free",
+      }),
+    ).toBe("version: 1\nicons: { packs: { fa: builtin:fontawesome-free } }\n");
+    const declared = "version: 1\nicons: { packs: { fa: ./other } }\n";
+    expect(applyEdit(declared, { kind: "addPack", name: "fa", src: "builtin:x" })).toEqual([]);
+    expect(apply("version: 1\n", { kind: "addPack", name: "fa", src: "builtin:x" })).toBe(
+      "version: 1\nicons:\n  packs:\n    fa: builtin:x\n",
+    );
+  });
+});
