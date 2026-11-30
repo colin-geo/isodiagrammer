@@ -1,0 +1,25 @@
+{
+  "name": "@isodiagrammer/fonts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The bundled label font (Inter) for Isometric Diagrammer: files, metadata and embedding",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts",
+    "./browser": "./src/browser.ts",
+    "./files/*": "./files/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "build:fonts": "node scripts/build-fonts.ts"
+  },
+  "dependencies": {
+    "@isodiagrammer/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.3.0",
+    "@types/node": "^26.6.11",
+    "opentype.js": "2.0.0"
+  }
+}

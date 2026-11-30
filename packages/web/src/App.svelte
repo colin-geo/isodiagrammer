@@ -16,7 +16,7 @@ import { applyOpToLayout, nodeAtSource } from "./lib/drag.ts";
 import Editor from "./lib/Editor.svelte";
 import ExampleGallery from "./lib/ExampleGallery.svelte";
 import { EXAMPLES, type Example, STARTER } from "./lib/examples.ts";
-import { baseName, cleanSvg, download, svgToPng } from "./lib/export.ts";
+import { baseName, download, exportableSvg, svgToPng } from "./lib/export.ts";
 import { type FileHandle, openFile, saveFile } from "./lib/files.ts";
 import HelpPanel from "./lib/HelpPanel.svelte";
 import IconPanel from "./lib/IconPanel.svelte";
@@ -293,7 +293,7 @@ const exportSvg = () =>
   run(async () => {
     if (lastGoodSvg)
       download(
-        new Blob([cleanSvg(lastGoodSvg)], { type: "image/svg+xml" }),
+        new Blob([await exportableSvg(lastGoodSvg)], { type: "image/svg+xml" }),
         `${baseName(name)}.svg`,
       );
   });
@@ -303,7 +303,7 @@ const exportPng = () =>
     if (!lastGoodSvg) return;
     busy = true;
     try {
-      download(await svgToPng(cleanSvg(lastGoodSvg), 2), `${baseName(name)}.png`);
+      download(await svgToPng(await exportableSvg(lastGoodSvg), 2), `${baseName(name)}.png`);
     } finally {
       busy = false;
     }

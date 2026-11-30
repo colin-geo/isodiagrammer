@@ -11,6 +11,7 @@ import {
   compile,
   type Diagnostic,
   dslJsonSchema,
+  embedFonts,
   hasErrors,
   layoutInfo,
   pinAllOp,
@@ -18,6 +19,8 @@ import {
   type ThemeName,
   VERSION,
 } from "@isodiagrammer/core";
+import { FONT_FAMILY } from "@isodiagrammer/fonts";
+import { embeddableFonts, ttfFiles } from "@isodiagrammer/fonts/node";
 import { nodeIconProvider } from "./icons.ts";
 import { IconsUsageError, importCommand, listCommand } from "./icons-cmd.ts";
 
@@ -25,6 +28,7 @@ const HELP = `isodiagram ${VERSION} — isometric infrastructure diagrams from Y
 
 Usage:
   isodiagram render <file.yaml> -o <out.svg|out.png> [--scale 2] [--theme <name>] [--watch]
+                    [--no-embed-font]
   isodiagram validate <file.yaml>... [--format text|json]
   isodiagram freeze <file.yaml> [--stdout]
                                     Pin every auto-placed node: write its computed at: into
@@ -40,6 +44,9 @@ Options:
   -o, --output <path>   Output file; format from extension (.svg or .png)
       --scale <n>       PNG scale factor (default 2)
       --theme <name>    Override settings.theme: light, dark, blueprint or mono
+      --no-embed-font   SVG: don't embed the label font (Inter, ~25-35 KB per weight
+                        used); viewers without Inter installed will draw labels in
+                        another font, which may not fit their boxes
   -w, --watch           Re-render when the input file changes
       --icon-pack <n=src> Add or override an icon pack (repeatable): a folder, a
                           pack.json path/URL, or builtin:fontawesome-free|kubernetes
@@ -56,6 +63,7 @@ export async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
+    allowNegative: true,
     options: {
       output: { type: "string", short: "o" },
       scale: { type: "string" },
@@ -63,6 +71,7 @@ export async function main(argv: string[]): Promise<number> {
       watch: { type: "boolean", short: "w" },
       format: { type: "string" },
       stdout: { type: "boolean" },
+      "embed-font": { type: "boolean", default: true },
       "icon-pack": { type: "string", multiple: true },
       name: { type: "string" },
       search: { type: "string" },
@@ -141,7 +150,11 @@ export async function main(argv: string[]): Promise<number> {
         const { result, text } = await compileFile(file);
         printDiagnostics(file, result, text);
         if (!result.svg) return 1;
-        if (ext === ".svg") await writeFile(output, result.svg);
+        if (ext === ".svg")
+          await writeFile(
+            output,
+            values["embed-font"] ? embedFonts(result.svg, await embeddableFonts()) : result.svg,
+          );
         else await writeFile(output, await toPng(result.svg, scale));
         err(`→ ${output}`);
         return hasErrors(result.diagnostics) ? 1 : 0;
@@ -202,7 +215,9 @@ async function toPng(svg: string, scale: number): Promise<Buffer> {
   const { Resvg } = await import("@resvg/resvg-js");
   const r = new Resvg(svg, {
     fitTo: { mode: "zoom", value: scale },
-    font: { loadSystemFonts: true, defaultFontFamily: "sans-serif" },
+    // The bundled Inter is loaded first, so it wins over any installed copy (which may be a
+    // different version, with different metrics); system fonts only fill in other scripts.
+    font: { fontFiles: ttfFiles(), loadSystemFonts: true, defaultFontFamily: FONT_FAMILY },
   });
   return r.render().asPng();
 }

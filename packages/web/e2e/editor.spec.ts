@@ -1,3 +1,4 @@
+import { textWidth } from "@isodiagrammer/core";
 import { expect, type Page, test } from "@playwright/test";
 
 const editor = (page: Page) => page.locator(".cm-content");
@@ -83,6 +84,31 @@ test("export SVG downloads a clean SVG", async ({ page }) => {
   const svg = Buffer.concat(body).toString("utf8");
   expect(svg).toMatch(/^<svg /);
   expect(svg).not.toContain("data-id");
+  // The label font travels with the file: the weights the starter uses, Latin only.
+  expect(svg).toMatch(/<style>@font-face\{font-family:"Inter";font-style:normal;font-weight:400;/);
+  expect(svg).not.toContain("U+0100-02BA"); // no Latin Extended text, so not embedded
+});
+
+test("the preview draws every label at the width the engine measured", async ({ page }) => {
+  const labels = () =>
+    preview(page).evaluate((svg) =>
+      [...svg.querySelectorAll("text")].map((t) => ({
+        text: t.textContent ?? "",
+        size: Number(t.getAttribute("font-size")),
+        weight: Number(t.getAttribute("font-weight") ?? 400),
+        drawn: t.getComputedTextLength(),
+      })),
+    );
+  // Fonts load on first use, so allow a moment for the swap from the fallback.
+  await expect
+    .poll(async () => {
+      const ls = await labels();
+      return (
+        ls.length > 0 &&
+        ls.every((l) => Math.abs(l.drawn - textWidth(l.text, l.size, l.weight)) < 0.25)
+      );
+    })
+    .toBe(true);
 });
 
 test("export PNG downloads a PNG", async ({ page }) => {

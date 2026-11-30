@@ -99,12 +99,5 @@ export function resolveTheme(spec: ThemeSpec): Theme {
   return { ...THEMES[base ?? "light"], ...Object.fromEntries(set) };
 }
 
+/** Labels are measured in Inter (text/measure.ts); the fallbacks only matter if it fails to load. */
 export const FONT_FAMILY = "Inter, 'Segoe UI', system-ui, -apple-system, sans-serif";
-
-/**
- * Approximate label width. M1 placeholder: PLAN.md §5.2 calls for a bundled font's metrics
- * table so browser and Node measure identically — this is deterministic, just not exact.
- */
-export function textWidth(text: string, size: number, weight = 400): number {
-  return text.length * size * (weight >= 600 ? 0.6 : 0.56);
-}

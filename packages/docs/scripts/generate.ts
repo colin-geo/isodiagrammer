@@ -14,10 +14,12 @@ import {
   type CompileOptions,
   compile,
   dslJsonSchema,
+  embedFonts,
   GLYPHS,
   THEME_NAMES,
   type ThemeName,
 } from "@isodiagrammer/core";
+import { embeddableFonts } from "@isodiagrammer/fonts/node";
 import { encodeShare } from "@isodiagrammer/web/share";
 import { diagramBlocks, diagramFile } from "../src/diagrams.ts";
 import { type JsonSchema, referenceMarkdown } from "../src/reference.ts";
@@ -43,7 +45,8 @@ async function render(
       `${where} (${d.path.join(".") || "document"}): ${d.severity} ${d.code}: ${d.message}`,
     );
   }
-  return result.svg ?? "";
+  // Diagrams are shown with <img>, which can't use the page's fonts: embed the label font.
+  return result.svg ? embedFonts(result.svg, await embeddableFonts()) : "";
 }
 
 async function emit(path: string, content: string): Promise<void> {

@@ -4,9 +4,10 @@
  * laid out after the diagram itself so the panel can sit outside its bounds.
  */
 import type { NotesModel } from "../resolve/resolve.ts";
+import { textWidth } from "../text/measure.ts";
 import type { Bounds, Prim, SceneItem } from "./build.ts";
 import type { Pt } from "./iso.ts";
-import { type Theme, textWidth } from "./theme.ts";
+import type { Theme } from "./theme.ts";
 
 export const NOTE = {
   marker: 9,

@@ -152,6 +152,7 @@ test("uploaded vendor zips become local packs, usable and listed in Credits", as
   const credits = page.getByRole("complementary", { name: "Credits" });
   await expect(credits).toContainText("Font Awesome Free");
   await expect(credits).toContainText("Kubernetes icons");
+  await expect(credits).toContainText("Inter");
   await expect(credits).toContainText("AWS Architecture Icons");
   await expect(credits).toContainText("elkjs");
 });

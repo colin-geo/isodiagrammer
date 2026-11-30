@@ -39,6 +39,19 @@ describe("isodiagram CLI", () => {
     expect(svg).not.toContain("data-id"); // clean export
   });
 
+  test("SVG export embeds the label font, unless --no-embed-font", async () => {
+    const dir = tmp();
+    const r = await cli("render", join(EXAMPLES, "pinned.yaml"), "-o", join(dir, "a.svg"));
+    expect(r.code).toBe(0);
+    const svg = readFileSync(join(dir, "a.svg"), "utf8");
+    expect(svg).toMatch(/<style>@font-face\{font-family:"Inter";[^}]*base64,/);
+    const plain = join(dir, "b.svg");
+    expect(
+      (await cli("render", join(EXAMPLES, "pinned.yaml"), "-o", plain, "--no-embed-font")).code,
+    ).toBe(0);
+    expect(readFileSync(plain, "utf8")).not.toContain("@font-face");
+  });
+
   test("render to PNG", async () => {
     const out = join(tmp(), "d.png");
     const r = await cli("render", join(EXAMPLES, "pinned.yaml"), "-o", out, "--scale", "1");

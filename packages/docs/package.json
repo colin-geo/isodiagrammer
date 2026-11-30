@@ -14,6 +14,7 @@
   "devDependencies": {
     "@isodiagrammer/cli": "workspace:*",
     "@isodiagrammer/core": "workspace:*",
+    "@isodiagrammer/fonts": "workspace:*",
     "@isodiagrammer/web": "workspace:*",
     "@types/node": "^26.6.11",
     "vitepress": "1.6.4"

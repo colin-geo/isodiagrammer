@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * E2E tests run against the production build (`vite preview`).
- * Set CHROMIUM_PATH to use a system Chromium instead of Playwright's download.
+ * Set CHROMIUM_PATH to use a system Chromium instead of Playwright's download (a full build,
+ * not a headless shell, so the text-width test holds).
  */
 const executablePath = process.env.CHROMIUM_PATH;
 
@@ -14,6 +15,9 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4173",
     ...devices["Desktop Chrome"],
+    // The full Chromium build, not the default headless shell: the shell rounds glyph advances
+    // to whole pixels, so its text widths differ from real browsers (and from textWidth).
+    channel: "chromium",
     viewport: { width: 1400, height: 860 },
     ...(executablePath ? { launchOptions: { executablePath } } : {}),
   },
