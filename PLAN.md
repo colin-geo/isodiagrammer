@@ -670,7 +670,7 @@ The schema rejects these as unknown keys rather than silently ignoring them.
   - **Examples** from `examples/`, and **theme previews** from `guide/theme-sample.yaml` in each built-in theme.
 - **Live snippets:** a fenced block marked ` ```yaml diagram ` shows its YAML with the rendered diagram beneath it. Rendering is async and markdown-it isn't, so the generator pre-renders each block to a file named by a hash of its content, and a small markdown-it plugin adds the `<img>`. The build fails on any problem in a docs diagram (examples may show warnings on purpose), and CI runs `pnpm docs:build`, so the docs' YAML can't go stale.
 - **Schema descriptions:** every key now has one, with its default, and a core test enforces it. They're also the editor's hover docs. VitePress reads a trailing `{…}` in a table cell as attributes, so code samples in descriptions are in backticks, and the generator escapes braces and angle brackets outside them.
-- **Hosting is not decided:** `DOCS_BASE` sets the base path (e.g. `/isodiagrammer/` for GitHub Pages), and `ISODIAGRAM_EDITOR_URL` adds "Open in the editor" share links to every diagram, plus a nav link to the editor. Neither is set yet.
+- **Hosting:** GitHub Pages at https://colin-geo.github.io/isodiagrammer/, deployed by `.github/workflows/docs.yml` on every push to `main` (`DOCS_BASE=/isodiagrammer/`). `ISODIAGRAM_EDITOR_URL` adds "Open in the editor" share links to every diagram, plus a nav link to the editor; it's unset until the editor is hosted. A repo has one Pages site, so hosting the editor there too would mean moving one of them to a subpath.
 - `pnpm docs:dev` / `pnpm docs:build`; `preview` uses port 4174, since the e2e server uses 4173.
 
 **Tests:** 230 unit tests and 28 Playwright tests.

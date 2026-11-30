@@ -47,7 +47,7 @@ Single-colour SVG icons are recoloured with the resource colour or `icon.color`;
 
 AWS, Azure and Google Cloud icons can be used in diagrams but not redistributed, so they aren't bundled: download them from the vendor and convert the zip with `isodiagram icons import`, or add it in the web editor's icon picker.
 
-More in [`examples/`](examples/).
+More in [`examples/`](examples/), and in the [docs](https://colin-geo.github.io/isodiagrammer/).
 
 ## Web editor
 
@@ -90,7 +90,7 @@ Problems are reported with stable codes. See [docs/diagnostics.md](docs/diagnost
 
 ## Docs
 
-The docs site (`packages/docs`, VitePress) has guides, a DSL reference generated from the schema, the built-in types and the examples. Every diagram in it is rendered by the engine at build time.
+The [docs site](https://colin-geo.github.io/isodiagrammer/) (`packages/docs`, VitePress) has guides, a DSL reference generated from the schema, the built-in types and the examples. Every diagram in it is rendered by the engine at build time.
 
 ```bash
 pnpm docs:dev     # http://localhost:5174
