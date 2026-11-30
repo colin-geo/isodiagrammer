@@ -22,6 +22,7 @@ The engine is best-effort: wherever possible the offending part is repaired or s
 | `E_DUPLICATE_LINK_ID` | error | Two links have the same id (by default `from->to`). Give one an explicit `id`. | The later link is skipped. |
 | `E_UNKNOWN_ICON_ALIAS` | error | `@name` isn't defined under `icons.aliases`. | The icon is skipped. |
 | `E_UNKNOWN_ICON_PACK` | error | An icon reference `name:id` uses a pack name that isn't declared under `icons.packs`. | The icon is skipped. |
+| `E_UNKNOWN_NOTE_TARGET` | error | A note's `attachTo` isn't a group, resource or link id. | The note is listed without a marker. |
 | `W_UNKNOWN_TYPE` | warning | `type:` is neither built in nor defined under `types`. | Drawn as a plain grey box. |
 | `W_ICON_NOT_FOUND` | warning | An icon file, URL, `builtin:` name or pack icon id couldn't be loaded. | The icon is skipped. |
 | `W_ICON_PACK_NOT_FOUND` | warning | A pack under `icons.packs` (or `--icon-pack`) couldn't be opened: unknown `builtin:` name, missing folder, or a URL that doesn't serve a valid `pack.json`. | Icons from that pack are skipped, without a warning each. |

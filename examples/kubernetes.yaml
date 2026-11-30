@@ -1,0 +1,39 @@
+# A shop running on Kubernetes, drawn with the bundled Kubernetes icons on the dark theme.
+version: 1
+title: Kubernetes shop
+
+settings:
+  theme: dark
+
+icons:
+  packs:
+    k8s: builtin:kubernetes
+
+types:
+  # One look for every Kubernetes object; each resource picks its own icon.
+  k8s: { shape: box, size: [2, 2], height: 0.5, color: "#e2e8f0", icon: k8s:resources/pod }
+
+groups:
+  cluster: { label: Cluster, style: region }
+  cp: { in: cluster, label: Control plane }
+  shop: { in: cluster, label: "namespace: shop", style: zone }
+
+resources:
+  users: { type: user, label: Shoppers }
+  ing: { type: k8s, in: shop, icon: k8s:resources/ing, label: Ingress }
+  svc: { type: k8s, in: shop, icon: k8s:resources/svc, label: Service }
+  web: { type: k8s, in: shop, icon: k8s:resources/deploy, label: web }
+  hpa: { type: k8s, in: shop, icon: k8s:resources/hpa, label: Autoscaler }
+  db: { type: k8s, in: shop, icon: k8s:resources/sts, label: postgres }
+  pvc: { type: k8s, in: shop, icon: k8s:resources/pvc, label: Volume claim }
+  api: { type: k8s, in: cp, icon: k8s:control-plane/api, label: API server }
+  etcd: { type: k8s, in: cp, icon: k8s:infrastructure/etcd, label: etcd }
+
+links:
+  - users -> ing
+  - ing -> svc
+  - svc -> web
+  - web -> db
+  - db -> pvc
+  - { from: hpa, to: web, style: dotted, label: scales }
+  - api -> etcd

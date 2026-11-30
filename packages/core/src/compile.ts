@@ -9,13 +9,14 @@ import { type Model, resolveDiagram } from "./resolve/resolve.ts";
 import { buildScene, type Scene } from "./scene/build.ts";
 import { rotateRect } from "./scene/iso.ts";
 import { groupLabelCells } from "./scene/labels.ts";
+import type { ThemeName } from "./scene/theme.ts";
 
 export interface CompileOptions {
   icons?: IconProvider;
   /** pack name → source; overrides or adds to the document's icons.packs */
   packs?: Record<string, string>;
   /** overrides settings.theme */
-  theme?: "light" | "dark";
+  theme?: ThemeName;
   /** include data-id attributes (default true; the CLI turns them off for clean exports) */
   ids?: boolean;
 }

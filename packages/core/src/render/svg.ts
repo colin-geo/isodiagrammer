@@ -103,11 +103,19 @@ export function renderSvg(scene: Scene, opts: RenderOptions = {}): string {
   for (const it of scene.items) for (const p of it.prims) if (p.kind === "icon") used.add(p.symbol);
   if (used.size > 0) {
     out.push("<defs>");
+    // Themes below full saturation (mono) grey out multi-colour icons and images too;
+    // monochrome icons already take a desaturated colour.
+    const sat = scene.theme.saturation;
+    const filtered = sat !== 1 && [...used].some((id) => !scene.symbols.get(id)?.monochrome);
+    if (filtered)
+      out.push(
+        `<filter id="desaturate"><feColorMatrix type="saturate" values="${n(sat)}"/></filter>`,
+      );
     for (const [id, icon] of scene.symbols) {
-      if (used.has(id))
-        out.push(
-          `<symbol id="${id}" viewBox="${icon.viewBox}" overflow="visible">${icon.body}</symbol>`,
-        );
+      if (!used.has(id)) continue;
+      const body =
+        filtered && !icon.monochrome ? `<g filter="url(#desaturate)">${icon.body}</g>` : icon.body;
+      out.push(`<symbol id="${id}" viewBox="${icon.viewBox}" overflow="visible">${body}</symbol>`);
     }
     out.push("</defs>");
   }

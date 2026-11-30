@@ -368,7 +368,7 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 
 - Pack format, bundled Font Awesome Free and Kubernetes, custom folder/URL/zip packs, picker, Credits page, `icons import`.
 
-**M6: Polish and publish**
+**M6: Polish and publish** 🚧 in progress, notes in §20
 
 - Notes overlay (`notes:` in §4.1), which wasn't scheduled in any earlier milestone.
 - Themes, example gallery, docs site (DSL reference generated from the schema), share links, PWA.
@@ -599,7 +599,7 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - **GCP:** `bigquery`.
 - **Generic:** the folder path.
 - Light/dark variants stay separate icons.
-- It's tested against synthetic archives shaped like the current downloads, **not against real vendor zips**. Check it with a real download before relying on the ids, and adjust the heuristics if a layout differs.
+- Unit tests use synthetic archives shaped like the downloads. The maintainer checked the result against the real AWS, Azure and Google Cloud downloads (2026-11-28) and the icons looked right.
 
 **Zips:** fflate, platform-neutral. Nested zips are unpacked in place, `__MACOSX` and dotfiles are skipped, and limits (20,000 files, 300 MB) guard against zip bombs.
 
@@ -621,3 +621,56 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - The panel overlays the right of the preview, as Help does. Resources under it can be reached by panning, or selected from the editor. Fit doesn't account for the open panel yet.
 
 **Tests:** 196 unit tests, plus 4 new Playwright tests (24 in total): pick with pack declaration and one-step undo/redo, insert at the cursor, drag onto a resource reusing a declared pack name, and a vendor-zip upload that renders, survives a reload and appears in Credits.
+
+---
+
+## 20. M6 notes (2026-11-28, in progress)
+
+**Notes overlay** (`scene/notes.ts`):
+- `notes: { panel?: right | left | bottom, title?, items: [ "text" | { text, attachTo? } ] }`. `attachTo` takes a group, resource or link id. It's a plain string rather than `Id`, because default link ids look like `web->db`.
+- Only attached notes are numbered, in document order, so every number on the panel has a marker on the diagram. Unattached notes get a bullet. An unknown target is `E_UNKNOWN_NOTE_TARGET`, and the note is still listed.
+- **Markers** are amber circles (`theme.note`/`noteInk`). On a resource the marker sits just above the top back corner, so it doesn't cover the face icon; on a group, at its back corner; on a link, at the halfway point of the route. Several notes on one target sit side by side.
+- Markers carry the target's `data-id`, so clicking one in the preview selects the node.
+- **Panel:** placed outside the diagram's bounds (40 px gap), top-aligned for left/right, and below for bottom, where it's as wide as the diagram (up to 640 px of text). Text is word-wrapped with the engine's approximate metrics, and explicit line breaks are kept.
+- **Not yet:** markers aren't avoided by links and labels, and the panel's text metrics share the font-consistency caveat (§13).
+
+**Share links** (`web/src/lib/share.ts`):
+- The format is `#v1=<base64url(deflate(utf8 yaml))>&name=<file name>`, using fflate's raw deflate at level 9. The starter example's link is shorter than its YAML.
+- Opening a link loads the diagram, saves it to autosave straight away, and removes the fragment, so a reload doesn't load it again. If the autosaved work has unsaved changes, the app asks first. A link pasted into the same tab arrives as `hashchange`, which goes through the usual discard check.
+- **Share** copies the link (falling back to a prompt if clipboard access is refused). It warns when the link is over 8,000 characters, or when the document uses `local:` packs the recipient won't have.
+
+**PWA:**
+- `public/manifest.webmanifest`, plus icons rendered from the favicon by `scripts/app-icons.ts` with resvg: 192 px, 512 px, a 512 px maskable one with the logo inside the safe zone, and an Apple touch icon.
+- The service worker is generated at build time by `pwa-plugin.ts`, a ~90-line plugin rather than a dependency. It precaches everything in `dist`, including the compile worker's chunks (ELK and both icon packs), so layout and bundled icons work offline. The cache name is a hash of the file contents.
+- Updates install in the background and wait. The status bar offers **Reload**, which saves the document, activates the new worker and reloads. Activating right away (skipWaiting) could have deleted a lazily loaded chunk that a running page still needed.
+- Registration happens in production builds only.
+- **Found by the offline e2e test:** cached scripts didn't match. Vite's module scripts are requested with an `Origin` header, the server answers `Vary: Origin`, and the precached copies had no `Origin`, so the worker now matches with `ignoreVary`.
+
+**Tests:** 205 unit tests and 27 Playwright tests. The new ones cover a share link opened in a fresh browser (it survives a reload), asking before a link replaces unsaved work, and installability plus working offline: the app shell, ELK layout and Font Awesome icons with the network off.
+
+**Themes** (`scene/theme.ts`):
+- `settings.theme` is `light | dark | blueprint | mono`, or `{ extends, …colours }`, where the colours are the `Theme` fields except `edge`. Unset fields fall back to the base theme.
+- `saturation` (`mono` uses 0) moves resource, group, link and monochrome-icon colours towards grey. Multi-colour icons and images get an SVG `feColorMatrix` filter instead, which resvg also renders.
+- Built-in decals with no colour set (user, internet, cloud) now use the theme's text colour. Before, slate decals were nearly invisible on dark and blueprint.
+- Group labels are lightened rather than darkened on dark paper.
+- The CLI's `--theme` accepts any built-in theme.
+- **Theme picker** (toolbar): the `setTheme` edit op writes `settings.theme`, creating `settings:` above `icons:` and the diagram sections if needed. With a custom theme it changes only `extends`, so the overrides survive. It's one undo step, and the picker follows the text, so undo moves it back.
+
+**Example gallery:**
+- The Examples button opens a `<dialog>` with a card per example: a rendered thumbnail, the title (from `title:`), the first comment line as a description, and the file name.
+- Thumbnails come from a separate compile worker and are shown as SVG data-URI `<img>`s. Inlined, their `icon-N` symbol ids would clash with the preview's. The worker is released when the dialog closes; thumbnails stay cached.
+- The starter comes first. Two new examples: `kubernetes.yaml` (Kubernetes icons, dark) and `serverless.yaml` (Font Awesome, blueprint, a note).
+- Example files may be checked out with CRLF, so the metadata parser normalises line endings.
+
+**Docs site** (`packages/docs`, VitePress 1.6):
+- **Guides** (hand-written): getting started, layout and pinning, links, icons, themes, notes, the web editor and the CLI. The diagnostics page includes `docs/diagnostics.md`, so that stays the single copy.
+- **Generated before every build** by `scripts/generate.ts` (output is gitignored):
+  - **DSL reference** from `dslJsonSchema()`: one section per object, with each key's type written the way you'd write it in YAML (`[x, y]`, `` `solid` · `dashed` ``, `map of id → object`). Shapes used in several places are listed once, named by their zod `meta({ title })` (the icon object).
+  - **Built-in types** from `CATALOG` and `GLYPHS`, with a rendered picture of every type.
+  - **Examples** from `examples/`, and **theme previews** from `guide/theme-sample.yaml` in each built-in theme.
+- **Live snippets:** a fenced block marked ` ```yaml diagram ` shows its YAML with the rendered diagram beneath it. Rendering is async and markdown-it isn't, so the generator pre-renders each block to a file named by a hash of its content, and a small markdown-it plugin adds the `<img>`. The build fails on any problem in a docs diagram (examples may show warnings on purpose), and CI runs `pnpm docs:build`, so the docs' YAML can't go stale.
+- **Schema descriptions:** every key now has one, with its default, and a core test enforces it. They're also the editor's hover docs. VitePress reads a trailing `{…}` in a table cell as attributes, so code samples in descriptions are in backticks, and the generator escapes braces and angle brackets outside them.
+- **Hosting is not decided:** `DOCS_BASE` sets the base path (e.g. `/isodiagrammer/` for GitHub Pages), and `ISODIAGRAM_EDITOR_URL` adds "Open in the editor" share links to every diagram, plus a nav link to the editor. Neither is set yet.
+- `pnpm docs:dev` / `pnpm docs:build`; `preview` uses port 4174, since the e2e server uses 4173.
+
+**Tests:** 230 unit tests and 28 Playwright tests.

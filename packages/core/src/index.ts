@@ -47,5 +47,13 @@ export {
   worldToScreen,
   worldVecToScreen,
 } from "./scene/iso.ts";
+export {
+  resolveTheme,
+  THEME_NAMES,
+  THEMES,
+  type Theme,
+  type ThemeName,
+  type ThemeSpec,
+} from "./scene/theme.ts";
 
 export const VERSION = "0.1.0";

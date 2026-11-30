@@ -10,11 +10,13 @@ import {
   type FaceName,
   type IconRefDsl,
   LINK_PATTERN,
+  type NotePanelName,
   type ResourceDsl,
   type ShapeName,
   type SideName,
 } from "../dsl/schema.ts";
 import { type SourceMap, withRange } from "../parse/parse.ts";
+import type { ThemeSpec } from "../scene/theme.ts";
 import { CATALOG, DEFAULT_VISUAL } from "./catalog.ts";
 import { contrastInk, shade } from "./color.ts";
 import {
@@ -37,6 +39,8 @@ export interface IconUse {
   size: number;
   opacity: number;
   color: string;
+  /** colour left to the theme (built-in decals like user/internet with no colour set) */
+  themeInk?: boolean;
 }
 
 export interface ResourceModel {
@@ -89,7 +93,7 @@ export interface ResolvedSettings {
   groupPadding: number;
   direction: DirectionName;
   canvas: { at: Vec2 | undefined; size: Vec2 | undefined; padding: number };
-  theme: "light" | "dark";
+  theme: ThemeSpec;
 }
 
 export interface Model {
@@ -102,6 +106,22 @@ export interface Model {
   icons: Map<string, LoadedIcon>;
   /** packs that at least one rendered icon came from, in declaration order */
   credits: IconPackInfo[];
+  notes: NotesModel | undefined;
+}
+
+export interface NoteModel {
+  text: string;
+  /** what the note's marker sits on */
+  target: { kind: "group" | "resource" | "link"; id: string } | undefined;
+  /** marker number; only notes with a target are numbered */
+  number: number | undefined;
+  path: DocPath;
+}
+
+export interface NotesModel {
+  panel: NotePanelName;
+  title: string;
+  items: NoteModel[];
 }
 
 const iconHint = (ref: { pack: string; id: string }) =>
@@ -351,6 +371,12 @@ export async function resolveDiagram(
         size: icon.size ?? (shape === "decal" ? 1 : 0.6),
         opacity: icon.opacity ?? 1,
         color: icon.color ?? (shape === "decal" ? color : contrastInk(shade(color, 0.25))),
+        ...(shape === "decal" &&
+        icon.color === undefined &&
+        r.color === undefined &&
+        typeDef?.color === undefined
+          ? { themeInk: true }
+          : {}),
       });
     }
 
@@ -466,6 +492,39 @@ export async function resolveDiagram(
     links.push(link);
   });
 
+  // ---- notes -----------------------------------------------------------------------
+  let notes: NotesModel | undefined;
+  if (dsl.notes) {
+    const resourceIds = new Set(resources.map((r) => r.id));
+    let next = 1;
+    const items = dsl.notes.items.map((raw, i): NoteModel => {
+      const path: DocPath = ["notes", "items", i];
+      const item = typeof raw === "string" ? { text: raw } : raw;
+      const id = item.attachTo;
+      const kind =
+        id === undefined
+          ? undefined
+          : groupById.has(id)
+            ? ("group" as const)
+            : resourceIds.has(id)
+              ? ("resource" as const)
+              : linkIds.has(id)
+                ? ("link" as const)
+                : undefined;
+      if (id !== undefined && !kind)
+        err(
+          "E_UNKNOWN_NOTE_TARGET",
+          `Unknown note target "${id}"`,
+          [...path, "attachTo"],
+          false,
+          "attachTo takes a group, resource or link id.",
+        );
+      const target = kind && id !== undefined ? { kind, id } : undefined;
+      return { text: item.text, target, number: target ? next++ : undefined, path };
+    });
+    notes = { panel: dsl.notes.panel ?? "right", title: dsl.notes.title ?? "Notes", items };
+  }
+
   return {
     model: {
       title: dsl.title,
@@ -479,6 +538,7 @@ export async function resolveDiagram(
           .filter((name) => usedPacks.has(name))
           .map(async (name) => ((await openPack(name)) as IconPack).info),
       ),
+      notes,
     },
     diagnostics,
   };

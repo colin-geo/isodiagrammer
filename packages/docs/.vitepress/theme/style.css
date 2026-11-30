@@ -1,0 +1,56 @@
+/* Rendered diagrams: the SVGs carry their own background, so give them a frame. */
+.diagram {
+  margin: 16px 0;
+  text-align: center;
+}
+.diagram img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 520px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+.diagram-example div[class*="language-"] {
+  margin-bottom: 0;
+}
+.open-editor {
+  display: inline-block;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+.theme-grid figure {
+  margin: 0;
+  text-align: center;
+}
+.theme-grid img {
+  width: 100%;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+.theme-grid figcaption {
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+}
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -1px;
+  border: 1px solid var(--vp-c-divider);
+}
+.glyph {
+  vertical-align: -4px;
+}
+/* The home page's example below the features. */
+.VPHome .vp-doc {
+  max-width: 1152px;
+  margin: 48px auto 0;
+  padding: 0 24px;
+}

@@ -5,6 +5,7 @@
 
 import { parseDocument } from "yaml";
 import type { LayoutInfo } from "../layout/info.ts";
+import type { ThemeName } from "../scene/theme.ts";
 import {
   applyChanges,
   removeKey,
@@ -28,7 +29,9 @@ export type EditOp =
    * Set a resource's icon (its `src`, if the icon is written as an object), optionally
    * declaring the pack it comes from in the same change (the icon picker).
    */
-  | { kind: "setIcon"; id: string; src: string; pack?: { name: string; src: string } | undefined };
+  | { kind: "setIcon"; id: string; src: string; pack?: { name: string; src: string } | undefined }
+  /** settings.theme, or its `extends` when the theme is a custom one (keeping its colours) */
+  | { kind: "setTheme"; name: ThemeName };
 
 /**
  * "Pin all": write every auto-placed node's computed position into the document, so
@@ -78,6 +81,14 @@ export function applyEdit(text: string, op: EditOp): TextChange[] {
     case "addPack":
       step(addPack(out, op.name, op.src));
       break;
+    case "setTheme": {
+      const theme = parseDocument(out).getIn(["settings", "theme"], true);
+      const custom = theme && typeof theme === "object" && "items" in theme;
+      step(
+        setPath(out, custom ? ["settings", "theme", "extends"] : ["settings", "theme"], op.name),
+      );
+      break;
+    }
     case "setIcon": {
       if (op.pack) step(addPack(out, op.pack.name, op.pack.src));
       const icon = parseDocument(out).getIn(["resources", op.id, "icon"], true);

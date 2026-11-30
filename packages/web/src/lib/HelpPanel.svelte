@@ -57,6 +57,21 @@ links:
   </section>
 
   <section>
+    <h3>Themes</h3>
+    <p><code>settings: &#123; theme: blueprint &#125;</code>, or use the theme picker in the toolbar: <code>light</code>, <code>dark</code>, <code>blueprint</code>, <code>mono</code> (greyscale, for print). Change single colours with <code>theme: &#123; extends: dark, background: "#101820" &#125;</code>.</p>
+  </section>
+
+  <section>
+    <h3>Notes</h3>
+    <pre>notes:
+  panel: right        # or left, bottom
+  items:
+    - &#123; attachTo: db, text: Nightly backups &#125;
+    - A note without a marker</pre>
+    <p>Notes with <code>attachTo</code> (a group, resource or link id such as <code>web-&gt;db</code>) get a numbered marker on the diagram.</p>
+  </section>
+
+  <section>
     <h3>Editing in the preview</h3>
     <ul>
       <li><strong>Drag</strong> a resource to move it. That writes <code>at:</code> (pinning it), and dropping it inside another group moves it there (<code>in:</code>). Hold <kbd>Alt</kbd> to keep its current group.</li>

@@ -6,7 +6,7 @@
  */
 import type { Placed, Placement } from "../layout/place.ts";
 import type { RoutedLink } from "../layout/route.ts";
-import { shade } from "../resolve/color.ts";
+import { luminance, saturate, shade } from "../resolve/color.ts";
 import type { IconPackInfo, LoadedIcon } from "../resolve/icons.ts";
 import type { GroupModel, IconUse, Model, ResourceModel, Vec2 } from "../resolve/resolve.ts";
 import { depthOrder } from "./depth.ts";
@@ -28,7 +28,8 @@ import {
   polygonHitsBox,
   type ScreenBox,
 } from "./labels.ts";
-import { THEMES, type Theme, textWidth } from "./theme.ts";
+import { noteItems } from "./notes.ts";
+import { resolveTheme, type Theme, textWidth } from "./theme.ts";
 
 export type Prim =
   | {
@@ -60,7 +61,7 @@ export type Layer = "floor" | "solids" | "overlay";
 export interface SceneItem {
   /** node or link id, for hit-testing (`data-id`) */
   id?: string;
-  role: "grid" | "group" | "resource" | "link" | "label";
+  role: "grid" | "group" | "resource" | "link" | "label" | "note";
   layer: Layer;
   prims: Prim[];
 }
@@ -86,11 +87,13 @@ const pathOf = (pts: readonly Pt[], close = true) =>
   `M${pts.map(([x, y]) => `${x} ${y}`).join(" L")}${close ? " Z" : ""}`;
 
 export function buildScene(
-  model: Model,
+  input: Model,
   placement: Placement,
   routes: readonly RoutedLink[],
 ): Scene {
-  const theme = THEMES[model.settings.theme];
+  const theme = resolveTheme(input.settings.theme);
+  const inked = withThemeInk(input, theme);
+  const model = theme.saturation === 1 ? inked : desaturated(inked, theme.saturation);
   const rot = model.settings.rotation;
   const bounds: Bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
   const grow = ([x, y]: Pt) => {
@@ -354,6 +357,28 @@ export function buildScene(
   }
   items.push(...labels, ...linkLabels);
 
+  // ---- notes: markers on their targets, and a panel outside the diagram ------------------
+  if (model.notes) {
+    const anchors = new Map<string, Pt>();
+    for (const r of model.resources) {
+      const p = placement.get(r.id);
+      if (!p) continue;
+      const v = view(p);
+      // above the top (back) corner of the solid, so the marker doesn't cover its icon
+      const [x, y] = project(v.x, v.y, r.shape === "plane" ? 0 : Math.max(0, r.height));
+      anchors.set(r.id, [x, y - 14]);
+    }
+    for (const g of model.groups) {
+      const p = placement.get(g.id);
+      if (!p) continue;
+      const v = view(p);
+      anchors.set(g.id, project(v.x, v.y));
+    }
+    for (const { link, points } of routes)
+      anchors.set(link.id, midpoint(points.map(([x, y]) => project(x, y))));
+    items.push(...noteItems(model.notes, anchors, { ...bounds }, theme, grow));
+  }
+
   const layerRank: Record<Layer, number> = { floor: 0, solids: 1, overlay: 2 };
   // Stable sort keeps the order within each layer.
   const ordered = items
@@ -371,6 +396,51 @@ export function buildScene(
 }
 
 // ---------------------------------------------------------------------------------------
+
+/** Icons whose colour is left to the theme (see IconUse.themeInk) take its text colour. */
+function withThemeInk(model: Model, theme: Theme): Model {
+  if (!model.resources.some((r) => r.icons.some((i) => i.themeInk))) return model;
+  return {
+    ...model,
+    resources: model.resources.map((r) => ({
+      ...r,
+      icons: r.icons.map((i) => (i.themeInk ? { ...i, color: theme.text } : i)),
+    })),
+  };
+}
+
+/** The model with every resource, group, link and icon colour moved towards grey. */
+function desaturated(model: Model, s: number): Model {
+  const c = (color: string) => saturate(color, s);
+  return {
+    ...model,
+    resources: model.resources.map((r) => ({
+      ...r,
+      color: c(r.color),
+      icons: r.icons.map((i) => ({ ...i, color: c(i.color) })),
+    })),
+    groups: model.groups.map((g) => ({ ...g, color: c(g.color) })),
+    links: model.links.map((l) => (l.color ? { ...l, color: c(l.color) } : l)),
+  };
+}
+
+/** The point halfway along a polyline. */
+function midpoint(pts: readonly Pt[]): Pt {
+  const lens = pts
+    .slice(1)
+    .map((p, i) => Math.hypot(p[0] - (pts[i] as Pt)[0], p[1] - (pts[i] as Pt)[1]));
+  let left = lens.reduce((a, b) => a + b, 0) / 2;
+  for (let i = 0; i < lens.length; i++) {
+    const len = lens[i] as number;
+    if (left <= len && len > 0) {
+      const a = pts[i] as Pt;
+      const b = pts[i + 1] as Pt;
+      return [a[0] + ((b[0] - a[0]) * left) / len, a[1] + ((b[1] - a[1]) * left) / len];
+    }
+    left -= len;
+  }
+  return pts[0] ?? [0, 0];
+}
 
 function canvasRect(model: Model, placement: Placement): Rect {
   const c = model.settings.canvas;
@@ -427,7 +497,8 @@ function groupItem(g: GroupModel, v: Rect, theme: Theme, P: ProjectFn): SceneIte
         text: g.label,
         size: GROUP_LABEL.size,
         weight: GROUP_LABEL.weight,
-        fill: shade(g.color, -0.25),
+        // darker than the outline on light paper, lighter on dark paper
+        fill: shade(g.color, luminance(theme.paper) < 0.3 ? 0.45 : -0.25),
         anchor: "start",
         matrix: m,
       },

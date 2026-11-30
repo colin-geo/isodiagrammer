@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./share": "./src/lib/share.ts"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -27,6 +30,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@types/node": "^26.6.11",
     "fflate": "0.8.3",

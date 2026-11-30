@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./icons": "./src/icons.ts"
+  },
   "description": "Render Isometric Diagrammer YAML to SVG/PNG from the command line",
   "bin": {
     "isodiagram": "./src/main.ts"
