@@ -51,6 +51,8 @@ More in [`examples/`](examples/), and in the [docs](https://colin-geo.github.io/
 
 ## Web editor
 
+Try it at **https://colin-geo.github.io/isodiagrammer/app/**, or run it locally:
+
 ```bash
 pnpm install
 pnpm dev          # http://localhost:5173

@@ -1,4 +1,5 @@
-name: Docs
+# The docs at /isodiagrammer/ and the web editor at /isodiagrammer/app/, as one Pages site.
+name: Pages
 
 on:
   push:
@@ -29,9 +30,18 @@ jobs:
       - run: pnpm docs:build
         env:
           DOCS_BASE: /isodiagrammer/
+          ISODIAGRAM_EDITOR_URL: https://colin-geo.github.io/isodiagrammer/app/
+      - run: pnpm build
+        env:
+          EDITOR_BASE: /isodiagrammer/app/
+      - name: Assemble the site
+        run: |
+          mkdir site
+          cp -r packages/docs/.vitepress/dist/. site/
+          cp -r packages/web/dist site/app
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: packages/docs/.vitepress/dist
+          path: site
 
   deploy:
     needs: build
