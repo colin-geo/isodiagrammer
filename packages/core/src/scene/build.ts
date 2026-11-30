@@ -9,6 +9,7 @@ import type { RoutedLink } from "../layout/route.ts";
 import { luminance, saturate, shade } from "../resolve/color.ts";
 import type { IconPackInfo, LoadedIcon } from "../resolve/icons.ts";
 import type { GroupModel, IconUse, Model, ResourceModel, Vec2 } from "../resolve/resolve.ts";
+import { textWidth } from "../text/measure.ts";
 import { depthOrder } from "./depth.ts";
 import {
   faceMatrix,
@@ -29,7 +30,7 @@ import {
   type ScreenBox,
 } from "./labels.ts";
 import { noteItems } from "./notes.ts";
-import { resolveTheme, type Theme, textWidth } from "./theme.ts";
+import { resolveTheme, type Theme } from "./theme.ts";
 
 export type Prim =
   | {

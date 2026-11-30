@@ -4,6 +4,7 @@
  * uploaded in this browser, and the open-source libraries the app is built on.
  */
 import type { IconPackInfo } from "@isodiagrammer/core";
+import { FONT_INFO } from "@isodiagrammer/fonts";
 import { type LocalPackMeta, listLocalPacks } from "./local-packs.ts";
 import { BUNDLED_SOURCES } from "./packs.ts";
 
@@ -83,6 +84,18 @@ const line = (i: IconPackInfo) =>
       <p class="dim">Vendor icons (AWS, Azure, Google Cloud) are yours to use under the vendor's terms; they aren't shipped with this app.</p>
     </section>
   {/if}
+
+  <section>
+    <h3>Font</h3>
+    <ul>
+      <li>
+        <a href={FONT_INFO.homepage} target="_blank" rel="noreferrer">{FONT_INFO.name}</a>
+        <span class="dim">v{FONT_INFO.version} · {FONT_INFO.license}</span>
+        <div class="dim">{FONT_INFO.attribution}</div>
+      </li>
+    </ul>
+    <p class="dim">Labels are measured with Inter's metrics, and exported SVGs embed the weights they use.</p>
+  </section>
 
   <section>
     <h3>Built with</h3>

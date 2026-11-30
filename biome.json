@@ -13,7 +13,9 @@
       "!**/*.md",
       "!**/*.yaml",
       "!**/__golden__",
-      "!packages/icons/packs"
+      "!packages/icons/packs",
+      "!packages/fonts/src/faces.ts",
+      "!packages/core/src/text/metrics.ts"
     ]
   },
   "formatter": {

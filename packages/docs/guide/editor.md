@@ -26,7 +26,7 @@ YAML on the left, the diagram on the right, updated as you type.
 ## Files, sharing and export
 
 - Your work **autosaves** in the browser. **New**, **Open** and **Save** work with `.yaml` files on your computer.
-- **Export SVG** and **Export PNG** download the diagram.
+- **Export SVG** and **Export PNG** download the diagram. Exported SVGs carry the label font (Inter) with them, so labels look the same wherever the file is opened.
 - **Share** copies a link that opens the diagram. The YAML is compressed into the part of the link after `#`, which browsers never send to a server, so nothing is uploaded. Very large diagrams make long links that some apps cut off; the editor warns you.
 
 ## Offline

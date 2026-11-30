@@ -22,6 +22,7 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@isodiagrammer/core": "workspace:*",
+    "@isodiagrammer/fonts": "workspace:*",
     "@isodiagrammer/icons": "workspace:*",
     "@lezer/common": "^1.5.7",
     "@lezer/highlight": "^1.2.5",

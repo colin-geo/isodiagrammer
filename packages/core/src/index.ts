@@ -25,6 +25,7 @@ export {
 } from "./edit/yaml-edit.ts";
 export { type LayoutInfo, layoutInfo, type NodeInfo } from "./layout/info.ts";
 export { parseDiagram, type SourceMap } from "./parse/parse.ts";
+export { embedFonts, type FontFaceData, facesFor } from "./render/fonts.ts";
 export { renderSvg } from "./render/svg.ts";
 export { CATALOG } from "./resolve/catalog.ts";
 export { GLYPHS } from "./resolve/glyphs.ts";
@@ -55,5 +56,6 @@ export {
   type ThemeName,
   type ThemeSpec,
 } from "./scene/theme.ts";
+export { fontMetricsSource, textWidth } from "./text/measure.ts";
 
 export const VERSION = "0.1.0";

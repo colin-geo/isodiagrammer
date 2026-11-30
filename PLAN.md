@@ -368,10 +368,11 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 
 - Pack format, bundled Font Awesome Free and Kubernetes, custom folder/URL/zip packs, picker, Credits page, `icons import`.
 
-**M6: Polish and publish** 🚧 in progress, notes in §20
+**M6: Polish and publish** 🚧 in progress, notes in §20 and §21
 
 - Notes overlay (`notes:` in §4.1), which wasn't scheduled in any earlier milestone.
 - Themes, example gallery, docs site (DSL reference generated from the schema), share links, PWA.
+- Font consistency: bundled Inter, exact metrics, embedded in exports (§21).
 - npm publish via Changesets, landing page, Tiny Tool Town submission.
 
 ---
@@ -393,7 +394,7 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 - **Layout quality with pins** (revisited in M4, §18): pinning deliberately never moves unpinned siblings, so a node dragged far away leaves its neighbours where they were. That's the predictable choice; seeding ELK with pinned positions (interactive strategies) is still an option if real diagrams show neighbours looking unrelated to a pinned node.
 - **elkjs licence**: EPL-2.0 (or GPL-3.0). Fine as an unmodified dependency of an MIT project. Keep it unmodified and list it in the Credits page and third-party notices.
 - **elkjs size**: about 1 MB+, so it must be lazy-loaded. If that's unacceptable, a small custom layered layout is the fallback.
-- **Font consistency** (raised in priority after M1: resvg fell back to a monospace system font when Inter wasn't installed, so PNGs from the CLI look different from the browser): identical metrics and rendering across browsers and resvg depend on bundling and, where possible, embedding one font.
+- ~~**Font consistency**~~ resolved in M6 (§21): Inter is bundled, measured exactly and embedded in exports. What's left: scripts other than Latin fall back to system fonts and estimated widths.
 - **Naming**: check that the npm scope `@isodiagrammer` and the domain are available before publishing.
 
 ---
@@ -674,3 +675,32 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - `pnpm docs:dev` / `pnpm docs:build`; `preview` uses port 4174, since the e2e server uses 4173.
 
 **Tests:** 230 unit tests and 28 Playwright tests.
+
+---
+
+## 21. Font consistency (2026-11-30)
+
+**Problem:** labels were sized with a per-character estimate (`0.56 × size` per character), and drawn in whatever `Inter, 'Segoe UI', system-ui…` resolved to. Inter wasn't shipped anywhere, so resvg fell back to a system font, and labels and note text came out wider or narrower than their boxes.
+
+**`packages/fonts`** (`@isodiagrammer/fonts`): Inter 4 from the pinned `@fontsource/inter` 5.3.0, Latin and Latin Extended subsets, weights 400/500/600/700 (the four the scene uses). `build:fonts` writes:
+- `files/*.woff2` for browsers, and `files/*.ttf` for resvg, which can't read WOFF. The TTFs are converted from WOFF1 (inflate the tables, rebuild the sfnt with checksums), and **typographic names (IDs 16/17) are added**. Fontsource's static Medium and SemiBold files have family "Inter Medium"/"Inter SemiBold" and no ID 16. Browsers don't care, because @font-face assigns the family, but resvg takes the family from the file, so without them it drew weights 500/600 with 400/700.
+- `files/LICENSE-Inter.txt` (OFL-1.1; Inter has no reserved font name, so adding names is allowed).
+- `core/src/text/metrics.ts`: advance widths for every codepoint in both subsets, plus kerning and ligatures. 61 KB, 15 KB gzipped.
+- Entry points: `.` (face metadata and credits), `./node` (TTF paths, WOFF2 as base64), `./browser` (`registerFonts()` through the FontFace API, and `embeddableFonts()` by fetching the hashed asset URLs).
+
+**Metrics (`core/src/text/measure.ts`):**
+- **Kerning** comes from GPOS `kern` lookups, read by a small parser in the build script (PairPos formats 1 and 2, behind extension lookups). opentype.js's `getKerningValue` missed most of Inter's pairs; with them missing, AVATAR measured 8% wide. Pairs between printable ASCII and Latin-1 are stored as classes (characters with identical rows or columns), the way the font itself does: about 70×75 classes and 900 pairs per weight.
+- **Arrow ligatures:** Inter's default `calt` draws `->`, `<->`, `=>`, `-->`, `<==>`, … as one arrow glyph. Each of the 14 sequences that Chromium showed being replaced is measured as its glyph (looked up by name in the font).
+- **Whitespace** is collapsed and trimmed, as SVG `<text>` does by default.
+- Characters outside the bundled font: 1 em for East Asian wide characters and emoji, 0 for combining marks, 0.6 em otherwise.
+- **Checked against Chromium** (`getComputedTextLength`) and resvg: within 0.05% for Latin text at every weight. A unit test pins Chromium-measured widths; a CLI test compares resvg's drawn widths at all four weights (within 0.5%, the limit of ink-bounds measurement); an e2e test compares every label in the live preview with `textWidth`.
+- Everything is computed lazily, and the generated table is marked `/* @__PURE__ */`, so the web app's main thread (which never measures text) tree-shakes it out. Only the compile worker carries it.
+
+**Rendering and export:**
+- `embedFonts(svg, faces)` (core, pure): reads the SVG's own `<text>` elements and embeds @font-face rules (WOFF2 data URLs) for just the weights and unicode-range subsets in use, after `<title>`/`<metadata>`. A typical Latin diagram uses 2–3 faces: about 25 KB each, 33 KB as base64.
+- **CLI:** PNGs load the TTFs first (so they beat any installed Inter of another version), with system fonts only as fallback for other scripts. SVGs embed by default; `--no-embed-font` opts out.
+- **Web:** `registerFonts()` at startup, so the preview and the UI draw with the bundled Inter (precached by the service worker like any other asset). Export SVG and Export PNG both embed: a PNG is drawn through an `<img>`, which can't see page fonts.
+- **Docs:** every generated diagram embeds its fonts, because they're shown with `<img>`. This took `public/generated` from about 0.3 MB to 2.3 MB (25 diagrams, at most a few per page).
+- Golden SVGs don't embed fonts (`compile()` output is unchanged apart from the measurements). The only golden changes were note wrapping in `checkout-platform` and `serverless`, because Inter is a little narrower than the old estimate.
+
+**Not done:** example gallery thumbnails (tiny `<img>`s) aren't embedded and fall back to system fonts. Cyrillic, Greek and Vietnamese subsets aren't bundled; adding them is a `SUBSETS` change, at about 4 × 30 KB of WOFF2 per subset.

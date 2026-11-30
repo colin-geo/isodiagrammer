@@ -2,8 +2,9 @@
  * Label geometry shared by routing and the scene (PLAN.md §6.2, M4): where group labels sit
  * on the floor, and choosing link-label positions that don't collide with solids or other labels.
  */
+
+import { textWidth } from "../text/measure.ts";
 import { type Pt, type Rect, S } from "./iso.ts";
-import { textWidth } from "./theme.ts";
 
 export const GROUP_LABEL = { size: 14, weight: 600, inset: 0.35, baseline: 0.3 } as const;
 

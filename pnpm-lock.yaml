@@ -26,6 +26,9 @@ importers:
       '@isodiagrammer/core':
         specifier: workspace:*
         version: link:../core
+      '@isodiagrammer/fonts':
+        specifier: workspace:*
+        version: link:../fonts
       '@isodiagrammer/icons':
         specifier: workspace:*
         version: link:../icons
@@ -70,6 +73,9 @@ importers:
       '@isodiagrammer/core':
         specifier: workspace:*
         version: link:../core
+      '@isodiagrammer/fonts':
+        specifier: workspace:*
+        version: link:../fonts
       '@isodiagrammer/web':
         specifier: workspace:*
         version: link:../web
@@ -79,6 +85,22 @@ importers:
       vitepress:
         specifier: 1.6.4
         version: 1.6.4(@algolia/client-search@5.65.0)(@types/node@26.6.11)(lightningcss@1.33.0)(postcss@8.5.34)(search-insights@2.17.3)(typescript@7.0.2)
+
+  packages/fonts:
+    dependencies:
+      '@isodiagrammer/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@fontsource/inter':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      opentype.js:
+        specifier: 2.0.0
+        version: 2.0.0
 
   packages/icons:
     dependencies:
@@ -125,6 +147,9 @@ importers:
       '@isodiagrammer/core':
         specifier: workspace:*
         version: link:../core
+      '@isodiagrammer/fonts':
+        specifier: workspace:*
+        version: link:../fonts
       '@isodiagrammer/icons':
         specifier: workspace:*
         version: link:../icons
@@ -523,6 +548,9 @@ packages:
     engines: {node: '>=12'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource/inter@5.3.0':
+    resolution: {integrity: sha512-RofMylZmjlJEfELXeNHFWBRcSs75rGU/6bV2S2jfnvv/3rPXPGe0LgUJTklcHZ9lM4OZmAVFhcJPnACfb91A3g==}
 
   '@fortawesome/fontawesome-free@7.3.1':
     resolution: {integrity: sha512-wmglKKPDIkgV3aWlZzWECCPoGIkYCulzBwxG9+w7rc5BGapZ6cPMpoPOT8k36J0Ni7PPX6c/rsoMWfS4d1MUMg==}
@@ -1595,6 +1623,10 @@ packages:
   oniguruma-to-es@3.1.1:
     resolution: {integrity: sha512-bUH8SDvPkH3ho3dvwJwfonjlQ4R80vjyvrU8YpxuROddv55vAEJrTuCuCVUhhsHbtlD9tGGbaNApGQckXhS8iQ==}
 
+  opentype.js@2.0.0:
+    resolution: {integrity: sha512-kCyjv6xdDY1W/jLWZ/L3QhhTlKUqDZMQ5+Jdlw12b3dXkKNpYBqqlMMj0YDQPShWFTMwgZI1hG14kN3XUDSg/A==}
+    hasBin: true
+
   perfect-debounce@1.0.0:
     resolution: {integrity: sha512-xCy9V055GLEqoFaHoC1SoLIaLmWctgCUaBaWxDZ7/Zx4CTyX7cJQLJOok/orfjZAh9kEYpjJa4d0KcJmCbctZA==}
 
@@ -2281,6 +2313,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.21.5':
     optional: true
+
+  '@fontsource/inter@5.3.0': {}
 
   '@fortawesome/fontawesome-free@7.3.1': {}
 
@@ -3199,6 +3233,8 @@ snapshots:
       emoji-regex-xs: 1.0.0
       regex: 6.1.0
       regex-recursion: 6.0.2
+
+  opentype.js@2.0.0: {}
 
   perfect-debounce@1.0.0: {}
 

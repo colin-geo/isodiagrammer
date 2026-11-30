@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import { compile } from "../compile.ts";
 import { resolveText } from "../test-helpers.ts";
+import { textWidth } from "../text/measure.ts";
 import { wrapText } from "./notes.ts";
-import { textWidth } from "./theme.ts";
 
 const DOC = `version: 1
 resources:

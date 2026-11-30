@@ -16,11 +16,14 @@ isodiagram render arch.yaml -o arch.svg --watch
 
 The output format comes from the extension, `.svg` or `.png`.
 
+Labels are drawn in [Inter](https://rsms.me/inter/), which comes with the tool, and the engine sizes everything with Inter's exact metrics. PNGs always use the bundled copy, whatever fonts are installed. SVGs embed the weights and character ranges they use, usually 25–75 KB, so they look the same in any viewer. With `--no-embed-font` the file is smaller, but viewers without Inter installed draw labels in another font that may not fit.
+
 | Option | |
 |---|---|
 | `-o, --output <path>` | The output file |
 | `--scale <n>` | PNG scale factor (default 2) |
 | `--theme <name>` | Override `settings.theme`: `light`, `dark`, `blueprint` or `mono` |
+| `--no-embed-font` | SVG: don't embed the label font |
 | `-w, --watch` | Render again whenever the file changes |
 | `--icon-pack <name=src>` | Add or override an icon pack; repeatable. `src` is a folder, a `pack.json` path or URL, or `builtin:fontawesome-free` / `builtin:kubernetes` |
 

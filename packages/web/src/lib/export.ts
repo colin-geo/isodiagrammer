@@ -1,9 +1,19 @@
 /** Export helpers: clean SVG and PNG rasterisation in the browser. */
+import { embedFonts } from "@isodiagrammer/core";
+import { embeddableFonts } from "@isodiagrammer/fonts/browser";
 import { svgSize } from "./panzoom.ts";
 
 /** Strip editor-only attributes (hit-test ids) from the preview SVG. */
 export function cleanSvg(svg: string): string {
   return svg.replace(/ data-id="[^"]*"/g, "");
+}
+
+/**
+ * The preview SVG as a standalone file: no hit-test ids, and the label font embedded, since
+ * neither another viewer nor an <img> (which PNG export draws through) can use page fonts.
+ */
+export async function exportableSvg(svg: string): Promise<string> {
+  return embedFonts(cleanSvg(svg), await embeddableFonts());
 }
 
 export function download(blob: Blob, filename: string) {

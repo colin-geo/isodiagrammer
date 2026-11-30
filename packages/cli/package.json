@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@isodiagrammer/core": "workspace:*",
+    "@isodiagrammer/fonts": "workspace:*",
     "@isodiagrammer/icons": "workspace:*",
     "@resvg/resvg-js": "^2.6.2"
   },
