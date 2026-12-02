@@ -4,6 +4,7 @@
  */
 import type { CompileResult } from "../compile.ts";
 import type { Rotation, Vec2 } from "../resolve/resolve.ts";
+import { rotatePoint } from "../scene/iso.ts";
 
 export interface NodeInfo {
   id: string;
@@ -27,10 +28,27 @@ export interface NodeInfo {
   entry: { from: number; to: number } | undefined;
 }
 
+/** A drawn link: enough to select it and to edit its route's waypoints in the preview. */
+export interface LinkInfo {
+  id: string;
+  /** position in `links:` (what the `setVia` edit op takes) */
+  index: number;
+  from: string;
+  to: string;
+  route: "orthogonal" | "straight";
+  /** `via` waypoints: absolute world cells (the route passes through their centres) */
+  via: Vec2[];
+  /** the drawn route, in world grid coordinates */
+  points: Vec2[];
+  /** source range of the list item */
+  entry: { from: number; to: number } | undefined;
+}
+
 export interface LayoutInfo {
   rotation: Rotation;
   groupPadding: number;
   nodes: NodeInfo[];
+  links: LinkInfo[];
 }
 
 export function layoutInfo(result: CompileResult): LayoutInfo | undefined {
@@ -57,5 +75,17 @@ export function layoutInfo(result: CompileResult): LayoutInfo | undefined {
       entry: key && value ? { from: key.from, to: Math.max(key.to, value.to) } : key,
     });
   }
-  return { rotation: model.settings.rotation, groupPadding: model.settings.groupPadding, nodes };
+  const rotation = model.settings.rotation;
+  const back = ((360 - rotation) % 360) as Rotation;
+  const links: LinkInfo[] = (result.routes ?? []).map(({ link, points }) => ({
+    id: link.id,
+    index: link.path[1] as number,
+    from: link.from,
+    to: link.to,
+    route: link.route,
+    via: link.via.map(([x, y]) => [x, y] as Vec2),
+    points: points.map((p) => rotatePoint(p, back)),
+    entry: sourceMap.value(link.path),
+  }));
+  return { rotation, groupPadding: model.settings.groupPadding, nodes, links };
 }

@@ -3,6 +3,9 @@
  * Interactive preview (PLAN.md §7).
  * - Drag a resource (or a group by its label / once selected) to move it; the drop is
  *   written back to the YAML as one undoable edit. Alt-drag keeps the current group.
+ * - Drag a selected item's link handle (or Shift-drag any item) onto another to add a link.
+ * - Click a link to select it. Drag its line to add a joint (a `via` waypoint), drag a joint
+ *   to move it, double-click a joint to remove it.
  * - Click selects (synced with the editor). Arrows nudge the selection; Esc deselects.
  * - Drag the background, Space+drag, middle-drag or wheel to pan; Ctrl/⌘+wheel or pinch zooms.
  */
@@ -10,6 +13,7 @@ import {
   type EditOp,
   footprintPolygon,
   type LayoutInfo,
+  type LinkInfo,
   type NodeInfo,
   type Pt,
   screenToWorld,
@@ -20,11 +24,15 @@ import {
 import { onDestroy, onMount } from "svelte";
 import {
   computeDrop,
+  computeLink,
   computeResize,
   type DropCandidate,
+  type LinkCandidate,
   nudgeDelta,
   type ResizeCandidate,
+  viaInsertIndex,
   withDescendants,
+  withVia,
 } from "./drag.ts";
 import { ICON_DRAG_TYPE } from "./packs.ts";
 import { fit, panBy, svgSize, type View, zoomAt } from "./panzoom.ts";
@@ -73,6 +81,9 @@ const interactive = $derived(!stale && layout !== undefined);
 const nodes = $derived(new Map((layout?.nodes ?? []).map((n) => [n.id, n])));
 const rotation = $derived(layout?.rotation ?? 0);
 const selectedNode = $derived(selected ? nodes.get(selected) : undefined);
+const selectedLink = $derived(
+  selected && !selectedNode ? layout?.links.find((l) => l.id === selected) : undefined,
+);
 
 function doFit() {
   view = fit(size.w, size.h, vw, vh);
@@ -112,6 +123,38 @@ $effect(() => {
     for (const el of root.querySelectorAll(`[data-id="${CSS.escape(selected)}"]`))
       el.classList.add("selected");
   }
+});
+
+// Links are thin: give each a wider, invisible stroke to click (inside its own group, so it
+// stays under the solids drawn over it).
+$effect(() => {
+  void renderKey;
+  void svg;
+  const root = content;
+  if (!root) return;
+  for (const g of root.querySelectorAll("g.link[data-id]")) {
+    const line = g.querySelector("path");
+    if (!line || g.querySelector(".hit")) continue;
+    const hit = line.cloneNode() as SVGPathElement;
+    hit.removeAttribute("stroke-dasharray");
+    hit.setAttribute("class", "hit");
+    hit.setAttribute("stroke", "transparent");
+    hit.setAttribute("stroke-width", "12");
+    g.append(hit);
+  }
+});
+
+// ---- link targets while drawing a link ---------------------------------------------------
+$effect(() => {
+  void renderKey;
+  const root = content;
+  if (!root) return;
+  for (const el of root.querySelectorAll(".link-target, .link-refused"))
+    el.classList.remove("link-target", "link-refused");
+  const c = linkCandidate;
+  if (c?.to)
+    for (const el of root.querySelectorAll(`[data-id="${CSS.escape(c.to)}"]`))
+      el.classList.add(c.valid ? "link-target" : "link-refused");
 });
 
 // ---- icons dropped from the picker ------------------------------------------------------
@@ -155,14 +198,33 @@ const local = (e: { clientX: number; clientY: number }) => {
   return { x: e.clientX - r.left, y: e.clientY - r.top };
 };
 
-/** Pointer → world grid coordinates via the diagram SVG's own transform. */
-function toWorld(e: { clientX: number; clientY: number }): Vec2 | undefined {
+/** Pointer → the diagram's SVG user units, via the SVG's own transform. */
+function toUser(e: { clientX: number; clientY: number }): Pt | undefined {
   const svgEl = content?.querySelector<SVGSVGElement>(":scope > svg:not(.overlay)");
   const ctm = svgEl?.getScreenCTM();
   if (!ctm) return undefined;
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
-  return screenToWorld(p.x, p.y, rotation);
+  return [p.x, p.y];
 }
+
+/** Pointer → world grid coordinates on the ground. */
+function toWorld(e: { clientX: number; clientY: number }): Vec2 | undefined {
+  const p = toUser(e);
+  return p && screenToWorld(p[0], p[1], rotation);
+}
+
+/** The node drawn under the pointer (what a link would be drawn to). */
+function nodeUnder(e: { clientX: number; clientY: number }): string | undefined {
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const id = (el?.closest("[data-id]") as HTMLElement | null)?.dataset.id;
+  return id && nodes.has(id) ? id : undefined;
+}
+
+/** Where a link starts or ends on screen: the middle of a node's top. */
+const anchorOf = (n: NodeInfo): Pt =>
+  worldToScreen([n.abs[0] + n.size[0] / 2, n.abs[1] + n.size[1] / 2], rotation, n.height);
+
+const cellCentre = ([x, y]: Vec2): Vec2 => [x + 0.5, y + 0.5];
 
 const points = (pts: Pt[]) => pts.map(([x, y]) => `${x},${y}`).join(" ");
 
@@ -197,6 +259,12 @@ type Gesture =
       node?: NodeInfo;
       draggable: boolean;
       resize: boolean;
+      /** dragging draws a link from `node` */
+      link?: boolean;
+      /** dragging moves (or inserts) a joint of the selected link */
+      joint?: { link: LinkInfo; index: number; insert: boolean };
+      /** what a click selects when there's no node (a link) */
+      select?: string;
     }
   | { kind: "pan"; id: number; last: { x: number; y: number } }
   | {
@@ -207,7 +275,17 @@ type Gesture =
       ids: Set<string>;
       candidate?: DropCandidate;
     }
-  | { kind: "resize"; id: number; node: NodeInfo; candidate?: ResizeCandidate };
+  | { kind: "resize"; id: number; node: NodeInfo; candidate?: ResizeCandidate }
+  | { kind: "link"; id: number; node: NodeInfo; pointer: Pt; candidate: LinkCandidate }
+  | {
+      kind: "joint";
+      id: number;
+      link: LinkInfo;
+      index: number;
+      insert: boolean;
+      /** the link's via with the joint where the pointer is */
+      via: Vec2[];
+    };
 
 let gesture = $state<Gesture>({ kind: "none" });
 const pointers = new Map<number, { x: number; y: number }>();
@@ -216,6 +294,9 @@ let spaceDown = false;
 
 const dropCandidate = $derived(gesture.kind === "drag" ? gesture.candidate : undefined);
 const resizeCandidate = $derived(gesture.kind === "resize" ? gesture.candidate : undefined);
+const linkCandidate = $derived(gesture.kind === "link" ? gesture.candidate : undefined);
+/** last click on a joint, for double-click (pointer capture retargets real dblclicks) */
+let lastJointClick = { index: -1, time: 0 };
 
 function onwheel(e: WheelEvent) {
   e.preventDefault();
@@ -252,6 +333,33 @@ function onpointerdown(e: PointerEvent) {
     gesture = { kind: "pan", id: e.pointerId, last: p };
     return;
   }
+  if (target.closest(".link-handle") && selectedNode) {
+    gesture = {
+      kind: "pending",
+      id: e.pointerId,
+      at: p,
+      world: toWorld(e),
+      node: selectedNode,
+      draggable: true,
+      resize: false,
+      link: true,
+    };
+    return;
+  }
+  const joint = (target.closest(".joint") as SVGElement | null)?.dataset.joint;
+  if (joint !== undefined && selectedLink) {
+    gesture = {
+      kind: "pending",
+      id: e.pointerId,
+      at: p,
+      world: toWorld(e),
+      draggable: false,
+      resize: false,
+      joint: { link: selectedLink, index: Number(joint), insert: false },
+      select: selectedLink.id,
+    };
+    return;
+  }
   if (target.closest(".resize-handle") && selectedNode) {
     gesture = {
       kind: "pending",
@@ -266,16 +374,37 @@ function onpointerdown(e: PointerEvent) {
   }
   const hit = (target.closest("[data-id]") as HTMLElement | null)?.dataset.id;
   const node = hit ? nodes.get(hit) : undefined;
+  const world = toWorld(e);
+  if (!node && hit) {
+    // A link: a click selects it; on the selected link, a drag adds a joint there.
+    const link = layout?.links.find((l) => l.id === hit);
+    const joint =
+      link && link.id === selectedLink?.id && world
+        ? { link, index: viaInsertIndex(link, world), insert: true }
+        : undefined;
+    gesture = {
+      kind: "pending",
+      id: e.pointerId,
+      at: p,
+      world,
+      draggable: false,
+      resize: false,
+      ...(link ? { select: link.id } : {}),
+      ...(joint ? { joint } : {}),
+    };
+    return;
+  }
   const draggable =
     !!node && (node.kind === "resource" || target.tagName === "text" || selected === node.id);
   gesture = {
     kind: "pending",
     id: e.pointerId,
     at: p,
-    world: toWorld(e),
+    world,
     ...(node ? { node } : {}),
-    draggable,
+    draggable: draggable || (!!node && e.shiftKey),
     resize: false,
+    ...(node && e.shiftKey ? { link: true } : {}),
   };
 }
 
@@ -298,6 +427,15 @@ function onpointermove(e: PointerEvent) {
     if (Math.hypot(p.x - g.at.x, p.y - g.at.y) < 4) return;
     const start = g.world;
     if (g.resize && g.node) gesture = { kind: "resize", id: g.id, node: g.node };
+    else if (g.link && g.node && layout)
+      gesture = {
+        kind: "link",
+        id: g.id,
+        node: g.node,
+        pointer: anchorOf(g.node),
+        candidate: computeLink(layout, g.node.id, undefined),
+      };
+    else if (g.joint) gesture = { kind: "joint", id: g.id, ...g.joint, via: g.joint.link.via };
     else if (g.draggable && g.node && start && layout)
       gesture = {
         kind: "drag",
@@ -329,6 +467,15 @@ function onpointermove(e: PointerEvent) {
     ];
     const candidate = computeResize(layout, cur.node.id, size);
     gesture = { ...cur, ...(candidate ? { candidate } : {}) };
+  } else if (cur.kind === "link" && cur.id === e.pointerId && layout) {
+    const pointer = toUser(e);
+    if (!pointer) return;
+    gesture = { ...cur, pointer, candidate: computeLink(layout, cur.node.id, nodeUnder(e)) };
+  } else if (cur.kind === "joint" && cur.id === e.pointerId) {
+    const w = toWorld(e);
+    if (!w) return;
+    const cell: Vec2 = [Math.floor(w[0]), Math.floor(w[1])];
+    gesture = { ...cur, via: withVia(cur.link, cur.index, cell, cur.insert) };
   }
 }
 
@@ -340,7 +487,34 @@ function onpointerup(e: PointerEvent) {
   gesture = { kind: "none" };
 
   if (g.kind === "pending") {
-    onselect(g.node?.id); // a click: select (or deselect on background)
+    if (g.joint && !g.joint.insert && selectedLink) {
+      // Double-click a joint to remove it.
+      const now = performance.now();
+      const i = g.joint.index;
+      if (lastJointClick.index === i && now - lastJointClick.time < 450) {
+        lastJointClick = { index: -1, time: 0 };
+        onedit({
+          kind: "setVia",
+          link: selectedLink.index,
+          via: selectedLink.via.filter((_, k) => k !== i),
+        });
+      } else lastJointClick = { index: i, time: now };
+      return;
+    }
+    onselect(g.node?.id ?? g.select); // a click: select (or deselect on background)
+  } else if (g.kind === "link") {
+    const c = g.candidate;
+    if (c.valid && c.to) {
+      onselect(`${c.from}->${c.to}`);
+      onedit({ kind: "addLink", from: c.from, to: c.to });
+    }
+  } else if (g.kind === "joint") {
+    const same =
+      !g.insert &&
+      g.via.length === g.link.via.length &&
+      g.via.every((v, i) => v[0] === g.link.via[i]?.[0] && v[1] === g.link.via[i]?.[1]);
+    if (!same && (g.insert ? g.via.length > g.link.via.length : true))
+      onedit({ kind: "setVia", link: g.link.index, via: g.via });
   } else if (g.kind === "drag") {
     const c = g.candidate;
     if (c?.valid && c.changed) {
@@ -458,7 +632,51 @@ const handle = $derived.by(() => {
   return worldToScreen([n.abs[0] + size[0], n.abs[1] + size[1]], rotation);
 });
 
+/** The selected node's link handle: just off the middle of its lower-right edge. */
+const linkHandle = $derived.by(() => {
+  if (!interactive || !selectedNode || gesture.kind === "drag" || gesture.kind === "resize")
+    return undefined;
+  const [, b, c] = footprintPolygon(selectedNode.abs, selectedNode.size, rotation) as [Pt, Pt, Pt];
+  const off = 14 / view.k;
+  return [(b[0] + c[0]) / 2 + off * 0.866, (b[1] + c[1]) / 2 + off * 0.5] as Pt;
+});
+
+/** The line being drawn while dragging out a link. */
+const linkLine = $derived.by(() => {
+  if (gesture.kind !== "link") return undefined;
+  const to = gesture.candidate.to ? nodes.get(gesture.candidate.to) : undefined;
+  return {
+    from: anchorOf(gesture.node),
+    to: to && gesture.candidate.valid ? anchorOf(to) : gesture.pointer,
+    valid: gesture.candidate.valid,
+  };
+});
+
+/** The selected link's joints, and while dragging one, a sketch of the new route. */
+const joints = $derived.by(() => {
+  if (!interactive || !selectedLink) return undefined;
+  const via = gesture.kind === "joint" ? gesture.via : selectedLink.via;
+  const at = via.map((v) => worldToScreen(cellCentre(v), rotation));
+  const ends = selectedLink.points;
+  const sketch =
+    gesture.kind === "joint" && ends.length > 1
+      ? [ends[0] as Vec2, ...via.map(cellCentre), ends.at(-1) as Vec2].map((p) =>
+          worldToScreen(p, rotation),
+        )
+      : undefined;
+  return { at, sketch };
+});
+
 const hint = $derived.by(() => {
+  if (gesture.kind === "link") {
+    const c = gesture.candidate;
+    if (c.valid) return { text: `Link ${c.from} → ${c.to}`, valid: true };
+    return { text: c.to ? `Can't link: ${c.reason}` : (c.reason ?? ""), valid: !c.to };
+  }
+  if (gesture.kind === "joint") {
+    const v = gesture.via[gesture.index];
+    return { text: `${gesture.insert ? "New joint" : "Joint"} at [${v?.join(", ")}]`, valid: true };
+  }
   const c = dropCandidate ?? resizeCandidate;
   if (!c) return undefined;
   if (!c.valid) return { text: `Can't drop here: ${c.reason}`, valid: false };
@@ -487,7 +705,8 @@ const hint = $derived.by(() => {
   class="preview"
   class:stale
   class:interactive
-  class:dragging={gesture.kind === "drag" || gesture.kind === "resize"}
+  class:dragging={gesture.kind === "drag" || gesture.kind === "resize" || gesture.kind === "joint"}
+  class:linking={gesture.kind === "link"}
   class:panning={gesture.kind === "pan"}
   bind:this={container}
   {onwheel}
@@ -503,7 +722,7 @@ const hint = $derived.by(() => {
     if (!container.contains(e.relatedTarget as Node | null)) dropId = undefined;
   }}
   role="application"
-  aria-label="Diagram preview. Drag items to move them; drag the background or use the wheel to pan; Ctrl+wheel or +/− to zoom; 0 to fit. With an item selected, arrow keys nudge it."
+  aria-label="Diagram preview. Drag items to move them; Shift-drag from one item to another to link them; drag the background or use the wheel to pan; Ctrl+wheel or +/− to zoom; 0 to fit. With an item selected, arrow keys nudge it."
   tabindex="0"
 >
   {#if svg}
@@ -523,6 +742,34 @@ const hint = $derived.by(() => {
         {#if handle}
           <circle class="resize-handle" cx={handle[0]} cy={handle[1]} r={7 / view.k} />
         {/if}
+        {#if joints?.sketch}
+          <polyline class="sketch" points={points(joints.sketch)} />
+        {/if}
+        {#if joints}
+          {#each joints.at as [x, y], i (i)}
+            <circle class="joint" data-joint={i} cx={x} cy={y} r={6 / view.k}>
+              <title>Joint {i + 1}: drag to move, double-click to remove</title>
+            </circle>
+          {/each}
+        {/if}
+        {#if linkLine}
+          <line
+            class="link-line"
+            class:invalid={!linkLine.valid}
+            x1={linkLine.from[0]}
+            y1={linkLine.from[1]}
+            x2={linkLine.to[0]}
+            y2={linkLine.to[1]}
+          />
+          <circle class="link-end" cx={linkLine.to[0]} cy={linkLine.to[1]} r={4 / view.k} />
+        {/if}
+        {#if linkHandle && gesture.kind !== "link"}
+          <g class="link-handle" transform="translate({linkHandle[0]} {linkHandle[1]}) scale({1 / view.k})">
+            <title>Drag onto another item to link to it</title>
+            <circle r="8" />
+            <path d="M-3.5 0h7M1 -3.5 4.5 0 1 3.5" />
+          </g>
+        {/if}
       </svg>
     </div>
   {:else}
@@ -535,7 +782,20 @@ const hint = $derived.by(() => {
     <div class="badge" role="status">Showing the last valid render</div>
   {/if}
 
-  {#if selectedNode && interactive}
+  {#if selectedLink && interactive}
+    <div class="selbar" data-testid="selection">
+      <strong>{selectedLink.from} → {selectedLink.to}</strong>
+      <span class="dim">
+        {selectedLink.via.length
+          ? `${selectedLink.via.length} joint${selectedLink.via.length > 1 ? "s" : ""}`
+          : "auto route"} · drag the line to add a joint
+      </span>
+      {#if selectedLink.via.length}
+        <button type="button" onclick={() => onedit({ kind: "setVia", link: selectedLink.index, via: [] })} title="Remove `via` and let the router choose the way">Reset route</button>
+      {/if}
+      <button type="button" class="close" onclick={() => onselect(undefined)} aria-label="Deselect">✕</button>
+    </div>
+  {:else if selectedNode && interactive}
     <div class="selbar" data-testid="selection">
       <strong>{selectedNode.id}</strong>
       <span class="dim">{selectedNode.pinned ? `pinned at [${selectedNode.at.join(", ")}]` : "auto-placed"}</span>
@@ -570,6 +830,9 @@ const hint = $derived.by(() => {
   .preview.dragging {
     cursor: move;
   }
+  .preview.linking {
+    cursor: crosshair;
+  }
   .preview:focus-visible {
     box-shadow: inset 0 0 0 2px var(--accent);
   }
@@ -599,6 +862,21 @@ const hint = $derived.by(() => {
   }
   .content :global(g.selected) {
     filter: drop-shadow(0 0 1.5px var(--accent)) drop-shadow(0 0 4px var(--accent));
+  }
+  .content :global(g.link .hit) {
+    pointer-events: stroke;
+  }
+  .interactive .content :global(g.link[data-id]) {
+    cursor: pointer;
+  }
+  .interactive .content :global(g.link.selected) {
+    cursor: copy;
+  }
+  .content :global(g.link-target) {
+    filter: drop-shadow(0 0 2px var(--ok)) drop-shadow(0 0 6px var(--ok));
+  }
+  .content :global(g.link-refused) {
+    filter: drop-shadow(0 0 2px rgb(220 38 38)) drop-shadow(0 0 6px rgb(220 38 38));
   }
   .dragging .content :global(g[transform]) {
     opacity: 0.85;
@@ -632,6 +910,50 @@ const hint = $derived.by(() => {
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
     cursor: nwse-resize;
+  }
+  .link-handle {
+    pointer-events: auto;
+    cursor: crosshair;
+  }
+  .link-handle circle {
+    fill: var(--accent);
+    stroke: var(--panel);
+    stroke-width: 2;
+  }
+  .link-handle path {
+    fill: none;
+    stroke: white;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .link-line {
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    stroke-dasharray: 6 4;
+    vector-effect: non-scaling-stroke;
+  }
+  .link-line.invalid {
+    stroke: var(--muted);
+  }
+  .link-end {
+    fill: var(--accent);
+  }
+  .joint {
+    pointer-events: auto;
+    fill: var(--panel);
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    vector-effect: non-scaling-stroke;
+    cursor: move;
+  }
+  .sketch {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: 4 4;
+    vector-effect: non-scaling-stroke;
+    opacity: 0.8;
   }
   .empty {
     position: absolute;

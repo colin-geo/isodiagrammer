@@ -163,11 +163,17 @@ function onEditorSelection(pos: number) {
   if (lastGoodLayout && result?.text === text) selected = nodeAtSource(lastGoodLayout, pos);
 }
 
-/** Clicked in the preview: select the node's key in the editor (without stealing focus). */
+/**
+ * Clicked in the preview: select the node's key, or the link's entry, in the editor (without
+ * stealing focus).
+ */
 function onPreviewSelect(id: string | undefined) {
   selected = id;
-  const key = id ? lastGoodLayout?.nodes.find((n) => n.id === id)?.key : undefined;
-  if (key) editor.select(key.from, key.to);
+  const range = id
+    ? (lastGoodLayout?.nodes.find((n) => n.id === id)?.key ??
+      lastGoodLayout?.links.find((l) => l.id === id)?.entry)
+    : undefined;
+  if (range) editor.select(range.from, range.to);
 }
 
 function onPreviewEdit(op: EditOp) {

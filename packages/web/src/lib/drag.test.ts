@@ -1,12 +1,16 @@
-import type { LayoutInfo, NodeInfo } from "@isodiagrammer/core";
+import type { LayoutInfo, LinkInfo, NodeInfo } from "@isodiagrammer/core";
 import { describe, expect, test } from "vitest";
 import {
+  alongPolyline,
   applyOpToLayout,
   computeDrop,
+  computeLink,
   computeResize,
   nodeAtSource,
   nudgeDelta,
+  viaInsertIndex,
   withDescendants,
+  withVia,
 } from "./drag.ts";
 
 const node = (n: Partial<NodeInfo> & Pick<NodeInfo, "id">): NodeInfo => ({
@@ -42,6 +46,27 @@ const LAYOUT: LayoutInfo = {
     node({ id: "db", parent: "sub", at: [2, 2], abs: [4, 4], entry: { from: 50, to: 70 } }),
     node({ id: "web", parent: "vpc", at: [10, 2], abs: [10, 2], pinned: false }),
     node({ id: "users", at: [-6, 3], abs: [-6, 3], entry: { from: 80, to: 100 } }),
+  ],
+  links: [
+    {
+      id: "users->web",
+      index: 0,
+      from: "users",
+      to: "web",
+      route: "orthogonal",
+      // users → down to y=8.5 → right to x=10.5 → up into web, through two waypoints
+      via: [
+        [-5, 8],
+        [10, 8],
+      ],
+      points: [
+        [-5.5, 4],
+        [-5.5, 8.5],
+        [10.5, 8.5],
+        [10.5, 3],
+      ],
+      entry: { from: 120, to: 140 },
+    },
   ],
 };
 
@@ -179,5 +204,66 @@ describe("applyOpToLayout", () => {
       if (c) l = applyOpToLayout(l, { kind: "move", id: "db", at: c.at });
     }
     expect(l.nodes.find((n) => n.id === "db")?.at).toEqual([3, 3]);
+  });
+});
+
+describe("drag-to-link", () => {
+  test("a new link to another node is valid", () => {
+    expect(computeLink(LAYOUT, "db", "web")).toMatchObject({ valid: true });
+    // the reverse direction is a different link
+    expect(computeLink(LAYOUT, "web", "users")).toMatchObject({ valid: true });
+  });
+
+  test.each([
+    [undefined, "Drop on a resource or group"],
+    ["users", "Can't link to itself"],
+    ["web", "Already linked to “web”"],
+  ])("to %s is refused: %s", (to, reason) => {
+    expect(computeLink(LAYOUT, "users", to)).toMatchObject({ valid: false, reason });
+  });
+
+  test("an added link counts at once, before the re-render", () => {
+    const next = applyOpToLayout(LAYOUT, { kind: "addLink", from: "db", to: "web" });
+    expect(next.links.at(-1)).toMatchObject({ id: "db->web", index: 1 });
+    expect(computeLink(next, "db", "web").valid).toBe(false);
+  });
+});
+
+describe("link joints", () => {
+  const link = LAYOUT.links[0] as LinkInfo;
+
+  test("alongPolyline measures distance along the route", () => {
+    expect(alongPolyline(link.points, [-5.5, 6])).toEqual({ at: 2, dist: 0 });
+    expect(alongPolyline(link.points, [0, 9])).toEqual({ at: 4.5 + 5.5, dist: 0.5 });
+  });
+
+  test("a new joint goes between the waypoints either side of it", () => {
+    expect(viaInsertIndex(link, [-5.5, 6])).toBe(0);
+    expect(viaInsertIndex(link, [2, 8.5])).toBe(1);
+    expect(viaInsertIndex(link, [10.5, 5])).toBe(2);
+  });
+
+  test("withVia moves or inserts one waypoint", () => {
+    expect(withVia(link, 1, [12, 9])).toEqual([
+      [-5, 8],
+      [12, 9],
+    ]);
+    expect(withVia(link, 1, [2, 8], true)).toEqual([
+      [-5, 8],
+      [2, 8],
+      [10, 8],
+    ]);
+    expect(link.via).toHaveLength(2); // unchanged
+  });
+
+  test("setVia updates the layout optimistically", () => {
+    const next = applyOpToLayout(LAYOUT, { kind: "setVia", link: 0, via: [[1, 1]] });
+    expect(next.links[0]?.via).toEqual([[1, 1]]);
+  });
+
+  test("the editor cursor in a link's entry selects the link", () => {
+    expect(nodeAtSource(LAYOUT, 130)).toBe("users->web");
+    expect(nodeAtSource(LAYOUT, 60)).toBe("db");
+    expect(nodeAtSource(LAYOUT, 110)).toBeUndefined();
   });
 });

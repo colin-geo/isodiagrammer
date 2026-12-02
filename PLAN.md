@@ -240,7 +240,7 @@ All of these are pure functions in `core/edit`. Each takes the current text plus
 - **During a drag**, the UI translates only that node's `<g>`, and shows a snapped ghost footprint coloured valid or invalid (overlap, out of bounds). Hovering a group highlights it as a reparent target. Nothing is written until the drop.
 - **On drop**, the app calls `applyEdit` and dispatches the changes as **one CodeMirror transaction**. Undo/redo then works in both the editor and the preview with no extra machinery. The worker recompiles and the preview updates.
 - **Selection sync**: clicking a node selects its YAML entry in the editor, and moving the cursor in the editor highlights the node in the preview.
-- **Later in the roadmap**: a resource palette (drag a new resource in), drawing a link by dragging from a node's edge handle, and group resize handles.
+- **Later in the roadmap**: a resource palette (drag a new resource in). Group resize handles came in M3; drawing links by dragging, and rerouting them with draggable joints, in M6 (§22).
 
 Every edit op is unit-tested on fixture texts (before → after), including texts with comments, flow maps and odd indentation.
 
@@ -368,11 +368,12 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 
 - Pack format, bundled Font Awesome Free and Kubernetes, custom folder/URL/zip packs, picker, Credits page, `icons import`.
 
-**M6: Polish and publish** 🚧 in progress, notes in §20 and §21
+**M6: Polish and publish** 🚧 in progress, notes in §20–§22
 
 - Notes overlay (`notes:` in §4.1), which wasn't scheduled in any earlier milestone.
 - Themes, example gallery, docs site (DSL reference generated from the schema), share links, PWA.
 - Font consistency: bundled Inter, exact metrics, embedded in exports (§21).
+- Drag-to-link, and custom link routes with draggable joints (`via` waypoints) (§22).
 - npm publish via Changesets, landing page, Tiny Tool Town submission.
 
 ---
@@ -524,7 +525,7 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 
 **Still open:**
 - **Moved to M4:** `pinAll`/freeze (done, §18).
-- **Moved to M6 (polish):** a resource palette (drag in new resources), drawing links by dragging between nodes, and delete with a dangling-reference check. None is needed for the core "fine-tune the auto-layout" workflow.
+- **Moved to M6 (polish):** a resource palette (drag in new resources), drawing links by dragging between nodes (done, §22), and delete with a dangling-reference check. None is needed for the core "fine-tune the auto-layout" workflow.
 - **Links during a drag:** they don't follow the node (they re-route on drop), and the dragged node isn't re-sorted for depth mid-drag. Both are cosmetic.
 
 **Test counts:** 119 unit tests and 19 Playwright tests. The drag suite covers move, moving between groups, an invalid drop, Alt-drag, selection both ways, nudge, unpin, resize, panning, undo/redo, and comment preservation.
@@ -704,3 +705,28 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 - Golden SVGs don't embed fonts (`compile()` output is unchanged apart from the measurements). The only golden changes were note wrapping in `checkout-platform` and `serverless`, because Inter is a little narrower than the old estimate.
 
 **Not done:** example gallery thumbnails (tiny `<img>`s) aren't embedded and fall back to system fonts. Cyrillic, Greek and Vietnamese subsets aren't bundled; adding them is a `SUBSETS` change, at about 4 × 30 KB of WOFF2 per subset.
+
+---
+
+## 22. Drag-to-link and link joints (2026-11-30)
+
+**Drawing links:** a selected resource or group shows a round arrow handle just off its lower-right edge. Dragging it onto another node adds `from -> to` to `links:`. <kbd>Shift</kbd>+drag from any node does the same without selecting first. While dragging, a dashed line follows the pointer (and snaps to the target's top centre), and the target glows green, or red with the reason in the badge.
+- **Targets** are found with `document.elementFromPoint`, so what you drop on is what you see, including tall solids drawn over the floor.
+- **Refused:** the node itself, and a link whose shorthand id (`from->to`) already exists, which would be `E_DUPLICATE_LINK_ID`. The reverse direction is a different link and is allowed. A link between a resource and its own group is allowed (it draws as the usual stub).
+- **`addLink` op** (`edit/links.ts`): appends `- from -> to` at the indentation of the existing items (block or flow list). If the section is missing, it creates it before `notes:` (and the comments above it), or at the end. The new link is selected straight away.
+
+**Joints = `via` waypoints.** The route's "custom routing" is just `via:` (§18), so the YAML stays the only source of truth and joints work in the CLI too.
+- **Selecting a link:** links are 2 px lines, so after each render the preview adds a transparent 12-unit stroke (`.hit`) inside each link's own `<g>`. It stays in the floor layer, under any solid drawn over it, so it never steals clicks from nodes. Selecting a link also selects its list item in the editor, and moving the cursor into a link's item selects the link.
+- **Adding a joint:** drag the selected link's line. The new waypoint is the cell under the pointer. It goes into `via` after every existing waypoint that comes earlier along the drawn route (`viaInsertIndex`: arc length of the press point vs. of each waypoint's cell centre).
+- **Moving / removing:** drag a joint (it snaps to cells). Double-click it to remove it; the double-click is detected from two clicks within 450 ms, because pointer capture retargets real `dblclick` events. **Reset route** removes them all.
+- While dragging a joint, a dashed sketch through the route's ends and the waypoints shows the new order. The real route appears on the next render (within one debounce).
+- **`setVia` op:** identifies the link by its index in `links:` (`LinkInfo.index`), because ids can repeat in a broken document. A shorthand link becomes `{ from, to[, arrow], via }` (keeping a trailing comment). Clearing `via` on a one-line object with nothing the shorthand can't say turns it back into `a -> b`, so adding then removing joints round-trips exactly. A block-style `via` list is replaced with a flow one.
+- `layoutInfo()` now has `links: LinkInfo[]`: id, index, endpoints, route kind, `via`, the drawn route in **world** coordinates (the router works in the rotated view frame, so points are rotated back), and the item's source range.
+
+**Router change:** `route: straight` used to ignore `via`. It now runs straight through each waypoint's cell centre, so joints work on straight links too. No golden changed (no example combined the two).
+
+**YAML edit refactor:** `setKey`/`removeKey` were split so that their map logic (`setMapKey`, `removeMapKey`) works on any map node, such as a link item. `setMapKey` replaces a block-style collection value from the colon, so it doesn't leave a flow value on the next line. `removeMapKey`, removing the first key of a `- key: …` item, keeps the dash and pulls the next key up onto its line.
+
+**Not done:** deleting a link from the preview (<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes a mistaken one); dragging a link's end to another node; `fromSide`/`toSide` handles; and links don't follow a node while it's being dragged (§17).
+
+**Tests:** 291 unit tests and 33 Playwright tests. New unit tests cover both ops on block, flow and shorthand links (comments kept), `LinkInfo` under rotation, straight routes through `via`, and the link and joint rules in `drag.ts`. `e2e/links.spec.ts` covers Shift-drag, the handle, refused targets, adding, moving and removing joints, Reset route, and undo.

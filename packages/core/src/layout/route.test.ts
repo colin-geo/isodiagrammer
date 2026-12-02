@@ -212,4 +212,19 @@ describe("routeLinks (orthogonal, A*)", () => {
       [6, 1],
     ]);
   });
+
+  test("straight routes run straight through via cells", () => {
+    const [route] = routeLinks(
+      [link({ route: "straight", via: [[4, 5]] })],
+      place({ a: [0, 0, 2, 2], b: [8, 0, 2, 2] }),
+      0,
+      () => 1,
+    );
+    // a's centre (1, 1) → (4.5, 5.5) leaves through a's bottom edge (y = 2).
+    expect(route?.points).toEqual([
+      [1 + 3.5 / 4.5, 2],
+      [4.5, 5.5],
+      [8, 2],
+    ]);
+  });
 });

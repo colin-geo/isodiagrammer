@@ -124,7 +124,7 @@ export const Arrow = z.enum(["end", "start", "both", "none"]).describe("Arrowhea
 export const Route = z
   .enum(["orthogonal", "straight"])
   .describe(
-    "orthogonal: along the grid, around boxes (default); straight: a direct line that ignores obstacles",
+    "orthogonal: along the grid, around boxes (default); straight: a direct line (through any `via` cells) that ignores obstacles",
   );
 export const Side = z
   .enum(["left", "right", "back-left", "back-right"])
@@ -146,7 +146,9 @@ export const LinkObject = z.strictObject({
     .array(Vec2)
     .min(1)
     .optional()
-    .describe("Grid cells [x, y] (absolute) the route must pass through, in order"),
+    .describe(
+      "Grid cells [x, y] (absolute) the route must pass through, in order. In the editor, drag a selected link's line to add one",
+    ),
   fromSide: Side.optional().describe("Side the link leaves from (orthogonal routes)"),
   toSide: Side.optional().describe("Side the link arrives on (orthogonal routes)"),
 });
