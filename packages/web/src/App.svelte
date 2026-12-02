@@ -454,6 +454,11 @@ function togglePanel(panel: Exclude<Panel, null>) {
         onundo={() => editor.undo()}
         onredo={() => editor.redo()}
         onicondrop={onIconDrop}
+        guides={ui.guides}
+        onguides={(g) => {
+          ui.guides = g;
+          saveUi(ui);
+        }}
       />
       {#if ui.panel === "help"}
         <div class="panel-wrap">

@@ -29,7 +29,7 @@
 <g class="link" data-id="api-&gt;redis"><path d="M595.83 408 L665.11 368 L1330.22 752 L1260.93 792" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round"/></g>
 <g class="link" data-id="jobs-&gt;s3"><path d="M334.21 415.04 L1326.91 865.91" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round"/><path d="M1326.91 865.91 L1307.71 863.53 L1318.38 855.7 Z" fill="#475569"/></g>
 <g class="link" data-id="ops-&gt;pad"><path d="M-96.99 88 L13.86 152" fill="none" stroke="#475569" stroke-width="2" stroke-linejoin="round"/><path d="M13.86 152 L-4.71 148.32 L7.48 141.28 Z" fill="#475569"/></g>
-<g class="label" data-id="pad"><text x="0" y="12" font-size="12" fill="#0f172a" text-anchor="start" transform="matrix(0.87 0.5 -0.87 0.5 24.94 150.4)">Staging area</text></g>
+<g class="label" data-id="pad"><text x="0" y="14" font-size="12" fill="#0f172a" text-anchor="middle" transform="matrix(0.87 0.5 -0.87 0.5 69.28 168)">Staging area</text></g>
 </g>
 <g class="layer-solids">
 <g class="resource" data-id="internet"><path d="M-13.72 16 A13.72 7.92 0 1 0 13.72 16 A13.72 7.92 0 1 0 -13.72 16 Z" fill="#000000" opacity="0.12"/><use href="#icon-0" width="1" height="1" transform="matrix(35.2 0 0 35.2 -17.6 -21.58)" color="#0f172a"/></g>

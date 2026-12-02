@@ -35,8 +35,13 @@ export const Shape = z
   );
 export const LabelPlane = z
   .enum(["screen", "ground"])
-  .describe("screen: upright text; ground: text lying on the floor in front of it");
+  .describe("screen: upright text; ground: text lying on the floor beside it");
 
+export const Side = z
+  .enum(["left", "right", "back-left", "back-right"])
+  .describe(
+    "Side of the footprint as seen on screen: left/right are the visible front sides, back-left/back-right the hidden ones",
+  );
 export const IconObject = z
   .strictObject({
     src: z
@@ -67,6 +72,14 @@ const visualFields = {
   color: Color.optional().describe("Body colour; the faces are shaded from it"),
   icon: IconRef.optional(),
   labelPlane: LabelPlane.optional(),
+  labelSize: num
+    .positive()
+    .max(200)
+    .optional()
+    .describe("Label font size in px (default 13 upright, 12 on the ground)"),
+  labelSide: Side.optional().describe(
+    "Side of the footprint the label sits on (default: centred below an upright label; left for a ground label, or inside the back-right edge of a plane)",
+  ),
 };
 
 export const TypeDef = z.strictObject(visualFields);
@@ -125,11 +138,6 @@ export const Route = z
   .enum(["orthogonal", "straight"])
   .describe(
     "orthogonal: along the grid, around boxes (default); straight: a direct line (through any `via` cells) that ignores obstacles",
-  );
-export const Side = z
-  .enum(["left", "right", "back-left", "back-right"])
-  .describe(
-    "Side of the footprint as seen on screen: left/right are the visible front sides, back-left/back-right the hidden ones",
   );
 export const Direction = z.enum(["right", "down", "left", "up"]);
 

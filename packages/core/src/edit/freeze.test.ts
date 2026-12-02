@@ -25,7 +25,15 @@ describe("pinAll", () => {
       const comments = (t: string) => t.split("\n").filter((l) => l.trimStart().startsWith("#"));
       expect(comments(frozen)).toEqual(comments(text));
       expect(
-        pinAllOp(layoutInfo(after) ?? { rotation: 0, groupPadding: 2, nodes: [], links: [] }),
+        pinAllOp(
+          layoutInfo(after) ?? {
+            rotation: 0,
+            direction: "right",
+            groupPadding: 2,
+            nodes: [],
+            links: [],
+          },
+        ),
       ).toBe(undefined);
     },
   );

@@ -30,6 +30,7 @@ const node = (n: Partial<NodeInfo> & Pick<NodeInfo, "id">): NodeInfo => ({
 // vpc (0,0 16×10) ⊃ sub (2,2 6×6, fixed size) ⊃ db (sub+[2,2]); web in vpc at (10,2); users top-level at (-6, 3)
 const LAYOUT: LayoutInfo = {
   rotation: 0,
+  direction: "right",
   groupPadding: 2,
   nodes: [
     node({ id: "vpc", kind: "group", at: [0, 0], abs: [0, 0], size: [16, 10], height: 0 }),

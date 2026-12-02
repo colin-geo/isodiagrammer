@@ -3,6 +3,7 @@
  * needs for hit-testing, drag-and-drop and selection sync (sent across the worker boundary).
  */
 import type { CompileResult } from "../compile.ts";
+import type { DirectionName } from "../dsl/schema.ts";
 import type { Rotation, Vec2 } from "../resolve/resolve.ts";
 import { rotatePoint } from "../scene/iso.ts";
 
@@ -46,6 +47,8 @@ export interface LinkInfo {
 
 export interface LayoutInfo {
   rotation: Rotation;
+  /** auto-layout flow direction (world frame: right = +x, down = +y) */
+  direction: DirectionName;
   groupPadding: number;
   nodes: NodeInfo[];
   links: LinkInfo[];
@@ -87,5 +90,11 @@ export function layoutInfo(result: CompileResult): LayoutInfo | undefined {
     points: points.map((p) => rotatePoint(p, back)),
     entry: sourceMap.value(link.path),
   }));
-  return { rotation, groupPadding: model.settings.groupPadding, nodes, links };
+  return {
+    rotation,
+    direction: model.settings.direction,
+    groupPadding: model.settings.groupPadding,
+    nodes,
+    links,
+  };
 }

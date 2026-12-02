@@ -68,7 +68,20 @@ resources:
   floor: { type: area, size: [4, 3], label: Loading bay }
 ```
 
-Shapes are `box`, `cylinder`, `plane` (a flat tile on the ground) and `decal` (an icon standing on the ground, with no solid; `user`, `internet` and `cloud` are decals). `labelPlane: ground` lays the label on the floor in front of a resource instead of standing it upright.
+Shapes are `box`, `cylinder`, `plane` (a flat tile on the ground) and `decal` (an icon standing on the ground, with no solid; `user`, `internet` and `cloud` are decals).
+
+## Labels
+
+A resource's label stands upright, centred below it. `labelPlane: ground` lays it flat on the floor instead, centred along one edge. `labelSide` picks the edge: `left` or `right` (the two front sides you can see), or `back-left` or `back-right`. A plane's label sits just inside its edge (`back-right` unless you choose another). An upright label with a `labelSide` stands beside that edge. `labelSize` sets the font size in px (13 for upright labels, 12 on the ground). A type can set all three for every resource of that type.
+
+```yaml diagram
+version: 1
+resources:
+  web: { at: [0, 0], labelSide: right, label: Web tier }
+  api: { at: [5, 0], labelPlane: ground, labelSide: right, labelSize: 16 }
+  db: { type: database, at: [0, 4], labelPlane: ground }
+  bay: { type: area, at: [5, 4], size: [4, 3], labelSize: 16, label: Loading bay }
+```
 
 ## Your own types
 

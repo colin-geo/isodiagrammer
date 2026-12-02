@@ -35,6 +35,8 @@ export type Panel = "help" | "icons" | "credits" | null;
 export interface UiPrefs {
   split: number;
   panel: Panel;
+  /** canvas guides: the axes compass and the cursor coordinates */
+  guides: { compass: boolean; coords: boolean };
 }
 export function loadUi(): UiPrefs {
   try {
@@ -45,9 +47,14 @@ export function loadUi(): UiPrefs {
       : raw.helpOpen
         ? "help"
         : null;
-    return { split: typeof raw.split === "number" ? raw.split : 0.4, panel };
+    const g = raw.guides ?? {};
+    return {
+      split: typeof raw.split === "number" ? raw.split : 0.4,
+      panel,
+      guides: { compass: g.compass !== false, coords: g.coords !== false },
+    };
   } catch {
-    return { split: 0.4, panel: null };
+    return { split: 0.4, panel: null, guides: { compass: true, coords: true } };
   }
 }
 export function saveUi(p: UiPrefs) {
