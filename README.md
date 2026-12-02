@@ -1,6 +1,8 @@
+<img src="packages/web/public/favicon.svg" alt="" width="72" height="72">
+
 # Tinyscape
 
-Turn a YAML description of your infrastructure into a Cloudcraft-style **isometric diagram**, with automatic layout, fine-tuning with `at:` coordinates, and SVG/PNG export. Comes as a web editor (live preview, drag-and-drop that writes back to your YAML, autocomplete, export) and a CLI for docs and CI pipelines.
+**Your infrastructure, in miniature.** Turn a YAML description of your infrastructure into a Cloudcraft-style **isometric diagram**, with automatic layout, fine-tuning with `at:` coordinates, and SVG/PNG export. Comes as a web editor (live preview, drag-and-drop that writes back to your YAML, autocomplete, export) and a CLI for docs and CI pipelines.
 
 > **Status:** early development: milestones M0–M5 done (engine, CLI, web editor with drag-and-drop, obstacle-avoiding link routing, icon packs). See [PLAN.md](PLAN.md) for the design and roadmap.
 

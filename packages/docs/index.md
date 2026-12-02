@@ -3,8 +3,11 @@ layout: home
 
 hero:
   name: Tinyscape
-  text: Infrastructure diagrams from YAML
+  text: Your infrastructure, in miniature
   tagline: Describe your system in a few lines of YAML and get a clean isometric diagram, laid out and routed for you. Fine-tune it by dragging, and export SVG or PNG.
+  image:
+    src: /favicon.svg
+    alt: A small isometric base with a clay tower and a blue block
   actions:
     - theme: brand
       text: Get started

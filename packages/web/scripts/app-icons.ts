@@ -18,7 +18,7 @@ function icon(size: number, maskable: boolean): Buffer {
   const scale = maskable ? 0.62 : 0.8;
   const offset = (32 * (1 - scale)) / 2;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="${size}" height="${size}">
-<rect width="32" height="32" rx="${maskable ? 0 : 7}" fill="#eff6ff"/>
+<rect width="32" height="32" rx="${maskable ? 0 : 7}" fill="#fdf4ee"/>
 <g transform="translate(${offset} ${offset + 0.5}) scale(${scale})">${inner}</g></svg>`;
   return new Resvg(svg).render().asPng();
 }
