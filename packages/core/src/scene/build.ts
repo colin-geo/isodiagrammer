@@ -17,6 +17,7 @@ import {
   type Matrix,
   type Pt,
   project,
+  projectVec,
   type Rect,
   rotatePoint,
   rotateRect,
@@ -283,8 +284,9 @@ export function buildScene(
     if (!r.label) continue;
     const v = view(placement.get(r.id) as Placed);
     if (r.labelPlane === "ground") {
-      const m = groundMatrix(v.x + 0.15, r.shape === "plane" ? v.y + 0.25 : v.y + v.d + 0.15);
-      growGroundText(m, r.label, 12, grow);
+      const size = r.labelSize ?? 12;
+      const { m, y } = groundLabelFrame(v, r.shape === "plane", r.height, r.labelSide, size);
+      growGroundText(m, r.label, size, y, grow);
       items.push({
         id: r.id,
         role: "label",
@@ -293,20 +295,20 @@ export function buildScene(
           {
             kind: "text",
             x: 0,
-            y: 12,
+            y,
             text: r.label,
-            size: 12,
+            size,
             fill: theme.text,
-            anchor: "start",
+            anchor: "middle",
             matrix: m,
           },
         ],
       });
     } else {
-      const ly = project(v.x + v.w, v.y + v.d)[1] + 16;
-      const lx = project(v.x + v.w / 2, v.y + v.d / 2)[0];
-      growText(lx, ly, r.label, 13, "middle", 500);
-      taken.push(textBox(lx, ly, r.label, 13, 500));
+      const size = r.labelSize ?? 13;
+      const { x: lx, y: ly, anchor } = screenLabelSpot(v, r.height, r.labelSide, size);
+      growText(lx, ly, r.label, size, anchor, 500);
+      taken.push(textBox(lx, ly, r.label, size, 500, anchor));
       labels.push({
         id: r.id,
         role: "label",
@@ -317,9 +319,9 @@ export function buildScene(
             x: lx,
             y: ly,
             text: r.label,
-            size: 13,
+            size,
             fill: theme.text,
-            anchor: "middle",
+            anchor,
             weight: 500,
             halo: theme.halo,
           },
@@ -510,19 +512,116 @@ function groupItem(g: GroupModel, v: Rect, theme: Theme, P: ProjectFn): SceneIte
 const groupLabelMatrix = (v: Rect): Matrix =>
   groundMatrix(v.x + GROUP_LABEL.inset, v.y + v.d - GROUP_LABEL.baseline);
 
-/** Screen box of a middle-anchored text label with baseline at y. */
-function textBox(x: number, y: number, text: string, size: number, weight = 400): ScreenBox {
+/** Screen box of a text label with baseline at y. */
+function textBox(
+  x: number,
+  y: number,
+  text: string,
+  size: number,
+  weight = 400,
+  anchor: "start" | "middle" | "end" = "middle",
+): ScreenBox {
   const w = textWidth(text, size, weight);
-  return { x0: x - w / 2 - 3, x1: x + w / 2 + 3, y0: y - size, y1: y + size * 0.35 };
+  const x0 = anchor === "start" ? x : anchor === "middle" ? x - w / 2 : x - w;
+  return { x0: x0 - 3, x1: x0 + w + 3, y0: y - size, y1: y + size * 0.35 };
 }
 
-function growGroundText(m: Matrix, text: string, size: number, grow: (p: Pt) => void) {
+type LabelSide = NonNullable<ResourceModel["labelSide"]>;
+/** Gap between a label and the footprint edge it sits on, in px. */
+const LABEL_GAP = 5;
+const ASCENT = 0.75;
+const DESCENT = 0.25;
+
+/**
+ * Ground label frame for a footprint side (view frame): a matrix whose local origin is the
+ * middle of that edge, with u along the edge in reading direction (up the screen to the
+ * right) and v the glyphs' "down" on the floor, plus the baseline offset along v.
+ * Text sits outside the edge, or inside it for a plane. Behind a solid it moves out until
+ * it clears the solid's top edge on screen (one cell out per cell of height), so it isn't hidden.
+ */
+function groundLabelFrame(
+  r: Rect,
+  plane: boolean,
+  height: number,
+  side: LabelSide | undefined,
+  size: number,
+): { m: Matrix; y: number } {
+  const s = side ?? (plane ? "back-right" : "left");
+  const { x, y, w, d } = r;
+  // origin (grid), text direction u and glyph-down v as grid unit vectors
+  const [o, u, v]: [Pt, Pt, Pt] =
+    s === "left"
+      ? [
+          [x + w / 2, y + d],
+          [1, 0],
+          [0, 1],
+        ]
+      : s === "back-right"
+        ? [
+            [x + w / 2, y],
+            [1, 0],
+            [0, 1],
+          ]
+        : s === "right"
+          ? [
+              [x + w, y + d / 2],
+              [0, -1],
+              [1, 0],
+            ]
+          : [
+              [x, y + d / 2],
+              [0, -1],
+              [1, 0],
+            ];
+  // v points away from the footprint on the front sides, into it on the back ones
+  const vOut = s === "left" || s === "right";
+  const onPositiveV = vOut !== plane;
+  const gap = LABEL_GAP + (plane || vOut ? 0 : height * S);
+  const baseline = onPositiveV ? gap + ASCENT * size : -(gap + DESCENT * size);
+  const [a, b] = projectVec(u[0] / S, u[1] / S);
+  const [c, dd] = projectVec(v[0] / S, v[1] / S);
+  const [e, f] = project(o[0], o[1]);
+  return { m: [a, b, c, dd, e, f], y: baseline };
+}
+
+/**
+ * Upright label position: centred below the footprint by default, or beside the middle of
+ * one of its edges (the front edges at ground level, the back ones at the top), pushed out.
+ */
+function screenLabelSpot(
+  r: Rect,
+  h: number,
+  side: LabelSide | undefined,
+  size: number,
+): { x: number; y: number; anchor: "start" | "end" | "middle" } {
+  const { x, y, w, d } = r;
+  if (!side) {
+    return {
+      x: project(x + w / 2, y + d / 2)[0],
+      y: project(x + w, y + d)[1] + size + 3,
+      anchor: "middle",
+    };
+  }
+  const out = 0.35; // cells
+  const [gx, gy, gz, anchor]: [number, number, number, "start" | "end"] =
+    side === "left"
+      ? [x + w / 2, y + d + out, 0, "end"]
+      : side === "right"
+        ? [x + w + out, y + d / 2, 0, "start"]
+        : side === "back-left"
+          ? [x - out, y + d / 2, h, "end"]
+          : [x + w / 2, y - out, h, "start"];
+  const [sx, sy] = project(gx, gy, gz);
+  return { x: sx, y: sy + size * 0.35, anchor };
+}
+
+function growGroundText(m: Matrix, text: string, size: number, y: number, grow: (p: Pt) => void) {
   const w = textWidth(text, size);
   for (const [u, v] of [
-    [0, 0],
-    [w, 0],
-    [0, size * 1.3],
-    [w, size * 1.3],
+    [-w / 2, y - size],
+    [w / 2, y - size],
+    [-w / 2, y + size * 0.35],
+    [w / 2, y + size * 0.35],
   ] as const)
     grow([m[0] * u + m[2] * v + m[4], m[1] * u + m[3] * v + m[5]]);
 }

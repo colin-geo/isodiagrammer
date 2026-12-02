@@ -54,6 +54,8 @@ export interface ResourceModel {
   icons: IconUse[];
   label: string;
   labelPlane: "screen" | "ground";
+  labelSize: number | undefined;
+  labelSide: "left" | "right" | "back-left" | "back-right" | undefined;
   path: DocPath;
 }
 
@@ -342,6 +344,8 @@ export async function resolveDiagram(
       height: r.height ?? typeDef?.height ?? (shape === "plane" ? 0 : base.height),
       color,
       labelPlane: r.labelPlane ?? typeDef?.labelPlane ?? base.labelPlane,
+      labelSize: r.labelSize ?? typeDef?.labelSize,
+      labelSide: r.labelSide ?? typeDef?.labelSide,
     };
 
     const iconSources: { ref: IconRefDsl; path: DocPath }[] = [];

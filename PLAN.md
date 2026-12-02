@@ -368,12 +368,13 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 
 - Pack format, bundled Font Awesome Free and Kubernetes, custom folder/URL/zip packs, picker, Credits page, `icons import`.
 
-**M6: Polish and publish** 🚧 in progress, notes in §20–§22
+**M6: Polish and publish** 🚧 in progress, notes in §20–§23
 
 - Notes overlay (`notes:` in §4.1), which wasn't scheduled in any earlier milestone.
 - Themes, example gallery, docs site (DSL reference generated from the schema), share links, PWA.
 - Font consistency: bundled Inter, exact metrics, embedded in exports (§21).
 - Drag-to-link, and custom link routes with draggable joints (`via` waypoints) (§22).
+- Resource label size and side (`labelSize`, `labelSide`); ground labels centred (§23).
 - npm publish via Changesets, landing page, Tiny Tool Town submission.
 
 ---
@@ -730,3 +731,11 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 **Not done:** deleting a link from the preview (<kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes a mistaken one); dragging a link's end to another node; `fromSide`/`toSide` handles; and links don't follow a node while it's being dragged (§17).
 
 **Tests:** 291 unit tests and 33 Playwright tests. New unit tests cover both ops on block, flow and shorthand links (comments kept), `LinkInfo` under rotation, straight routes through `via`, and the link and joint rules in `drag.ts`. `e2e/links.spec.ts` covers Shift-drag, the handle, refused targets, adding, moving and removing joints, Reset route, and undo.
+
+## 23. Resource label options (2026-12-02)
+
+Resources (and types) take `labelSize` (px) and `labelSide` (`left | right | back-left | back-right`, the same footprint sides as a link's `fromSide`/`toSide`, in the view frame).
+
+- **Ground labels** are centred on the middle of their edge (they used to start at the footprint's corner). Each side gets a ground matrix whose u runs along the edge in reading direction: +x for left/back-right, −y for right/back-left, so text always reads up or down to the right and is never mirrored. v is the glyphs' "down", and the baseline is offset along v so the text keeps a 5 px gap from the edge. Labels sit outside a solid and inside a plane (a plane's default is `back-right`, inside, matching where the old label sat). Behind a solid (back sides), the label moves out by `height` cells. One cell out along −x or −y clears a 1-cell-high top edge on screen, so the label isn't hidden by the solid, which draws above the floor layer.
+- **Upright labels** keep the old default, centred below. With a `labelSide` they stand beside the edge's midpoint, pushed 0.35 cells out: the front edges at ground level, the back ones at the top (height h). They're anchored `end` on the left sides and `start` on the right, and still take part in link-label collision avoidance.
+- Only the showcase golden changed (its area label is now centred).
