@@ -1,8 +1,8 @@
 # Diagnostics
 
-Every problem the engine finds is reported as a diagnostic with a **stable code**, a severity, a message, the path into the document, and (almost always) the exact text range it refers to. The CLI prints them as `file:line:col: severity CODE: message`; `isodiagram validate --format json` gives the same data as JSON.
+Every problem the engine finds is reported as a diagnostic with a **stable code**, a severity, a message, the path into the document, and (almost always) the exact text range it refers to. The CLI prints them as `file:line:col: severity CODE: message`; `tinyscape validate --format json` gives the same data as JSON.
 
-Codes are never renumbered or reused. Errors (`E_`) make `isodiagram validate` / `render` exit with status 1; warnings (`W_`) don't.
+Codes are never renumbered or reused. Errors (`E_`) make `tinyscape validate` / `render` exit with status 1; warnings (`W_`) don't.
 
 The engine is best-effort: wherever possible the offending part is repaired or skipped so the rest of the diagram still renders.
 

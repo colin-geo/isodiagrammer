@@ -1,22 +1,22 @@
 {
-  "name": "@isodiagrammer/cli",
+  "name": "@tinyscape/cli",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "exports": {
     "./icons": "./src/icons.ts"
   },
-  "description": "Render Isometric Diagrammer YAML to SVG/PNG from the command line",
+  "description": "Render Tinyscape YAML to SVG/PNG from the command line",
   "bin": {
-    "isodiagram": "./src/main.ts"
+    "tinyscape": "./src/main.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@isodiagrammer/core": "workspace:*",
-    "@isodiagrammer/fonts": "workspace:*",
-    "@isodiagrammer/icons": "workspace:*",
+    "@tinyscape/core": "workspace:*",
+    "@tinyscape/fonts": "workspace:*",
+    "@tinyscape/icons": "workspace:*",
     "@resvg/resvg-js": "^2.6.2"
   },
   "devDependencies": {

@@ -8,7 +8,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { nodeIconProvider } from "@isodiagrammer/cli/icons";
+import { nodeIconProvider } from "@tinyscape/cli/icons";
 import {
   CATALOG,
   type CompileOptions,
@@ -18,16 +18,16 @@ import {
   GLYPHS,
   THEME_NAMES,
   type ThemeName,
-} from "@isodiagrammer/core";
-import { embeddableFonts } from "@isodiagrammer/fonts/node";
-import { encodeShare } from "@isodiagrammer/web/share";
+} from "@tinyscape/core";
+import { embeddableFonts } from "@tinyscape/fonts/node";
+import { encodeShare } from "@tinyscape/web/share";
 import { diagramBlocks, diagramFile } from "../src/diagrams.ts";
 import { type JsonSchema, referenceMarkdown } from "../src/reference.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repo = resolve(root, "../..");
 const publicDir = join(root, "public");
-const editorUrl = process.env.ISODIAGRAM_EDITOR_URL;
+const editorUrl = process.env.TINYSCAPE_EDITOR_URL;
 
 const problems: string[] = [];
 
@@ -142,7 +142,7 @@ await emit("reference/dsl.md", referenceMarkdown(dslJsonSchema() as JsonSchema))
     "",
     "# Examples",
     "",
-    "The diagrams in the repository's [`examples/`](https://github.com/colin-geo/isodiagrammer/tree/main/examples) folder, drawn by the current engine. The web editor's **Examples** button opens the same set.",
+    "The diagrams in the repository's [`examples/`](https://github.com/colin-geo/tinyscape/tree/main/examples) folder, drawn by the current engine. The web editor's **Examples** button opens the same set.",
     "",
   ];
   for (const ex of examples) {

@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 /** Runs the whole pipeline off the UI thread (PLAN.md §5.3). */
-import { compile, layoutInfo } from "@isodiagrammer/core";
+import { compile, layoutInfo } from "@tinyscape/core";
 import { browserIconProvider } from "./browser-icons.ts";
 import type { CompileRequest, CompileResponse } from "./compiler.ts";
 

@@ -1,4 +1,4 @@
-import type { LayoutInfo, LinkInfo, NodeInfo } from "@isodiagrammer/core";
+import type { LayoutInfo, LinkInfo, NodeInfo } from "@tinyscape/core";
 import { describe, expect, test } from "vitest";
 import {
   alongPolyline,

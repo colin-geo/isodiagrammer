@@ -37,7 +37,7 @@ import {
   keymap,
   lineNumbers,
 } from "@codemirror/view";
-import { applyEdit, type Diagnostic, dslJsonSchema, type EditOp } from "@isodiagrammer/core";
+import { applyEdit, type Diagnostic, dslJsonSchema, type EditOp } from "@tinyscape/core";
 import { tags as t } from "@lezer/highlight";
 import { stateExtensions } from "codemirror-json-schema";
 import { yamlCompletion, yamlSchemaHover } from "codemirror-json-schema/yaml";

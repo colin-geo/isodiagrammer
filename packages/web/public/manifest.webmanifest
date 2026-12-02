@@ -1,6 +1,6 @@
 {
-  "name": "Isometric Diagrammer",
-  "short_name": "Isodiagram",
+  "name": "Tinyscape",
+  "short_name": "Tinyscape",
   "description": "Isometric infrastructure diagrams from YAML",
   "start_url": "./",
   "scope": "./",

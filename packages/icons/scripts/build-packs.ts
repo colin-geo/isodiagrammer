@@ -3,7 +3,7 @@
  * fetched on demand), so the bundled packs work offline and change only when this script is
  * re-run after an upgrade.
  *
- *   pnpm --filter @isodiagrammer/icons build:packs
+ *   pnpm --filter @tinyscape/icons build:packs
  *
  * Each is an ES module, `export default JSON.parse("…")`: plain JSON imports need an import
  * attribute that Vite's dev server mishandles, and JSON.parse of a string is faster to load
@@ -18,7 +18,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } fro
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { parseSvgIcon } from "@isodiagrammer/core";
+import { parseSvgIcon } from "@tinyscape/core";
 import { BUNDLED_INFO } from "../src/bundled-info.ts";
 
 const require = createRequire(import.meta.url);

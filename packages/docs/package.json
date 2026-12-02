@@ -1,9 +1,9 @@
 {
-  "name": "@isodiagrammer/docs",
+  "name": "@tinyscape/docs",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The Isometric Diagrammer docs site (VitePress), with a DSL reference generated from the schema",
+  "description": "The Tinyscape docs site (VitePress), with a DSL reference generated from the schema",
   "scripts": {
     "generate": "node scripts/generate.ts",
     "dev": "node scripts/generate.ts && vitepress dev --port 5174",
@@ -12,10 +12,10 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
-    "@isodiagrammer/cli": "workspace:*",
-    "@isodiagrammer/core": "workspace:*",
-    "@isodiagrammer/fonts": "workspace:*",
-    "@isodiagrammer/web": "workspace:*",
+    "@tinyscape/cli": "workspace:*",
+    "@tinyscape/core": "workspace:*",
+    "@tinyscape/fonts": "workspace:*",
+    "@tinyscape/web": "workspace:*",
     "@types/node": "^26.6.11",
     "vitepress": "1.6.4"
   }

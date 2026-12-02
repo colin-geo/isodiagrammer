@@ -2,7 +2,7 @@
  * Opening icon packs in the browser (worker and main thread alike), turning uploads into
  * local packs, and choosing names when the picker declares a pack in the document.
  */
-import type { IconPackInfo } from "@isodiagrammer/core";
+import type { IconPackInfo } from "@tinyscape/core";
 import {
   BUNDLED_INFO,
   type BundledPackName,
@@ -18,7 +18,7 @@ import {
   slug,
   stripCommonRoot,
   unzipFiles,
-} from "@isodiagrammer/icons";
+} from "@tinyscape/icons";
 import { getLocalPackFiles, getLocalPackMeta } from "./local-packs.ts";
 
 async function fetchBytes(url: URL): Promise<Uint8Array | undefined> {
@@ -92,7 +92,7 @@ export interface IconPick {
 }
 
 /** dataTransfer type for icons dragged from the picker onto the preview */
-export const ICON_DRAG_TYPE = "application/x-isodiagram-icon";
+export const ICON_DRAG_TYPE = "application/x-tinyscape-icon";
 
 export interface Upload {
   /** suggested pack name */
@@ -105,7 +105,7 @@ export interface Upload {
 /**
  * Turn an uploaded zip or folder into pack files. A pack.json or a plain folder of icons is
  * kept as it is; a recognised vendor download (AWS, Azure, Google Cloud) is converted the
- * same way as `isodiagram icons import`.
+ * same way as `tinyscape icons import`.
  */
 export async function prepareUpload(input: FileMap, fallbackName: string): Promise<Upload> {
   const files = stripCommonRoot(input);

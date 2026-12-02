@@ -2,7 +2,7 @@
  * Regenerates the bundled label font from the pinned @fontsource/inter devDependency, so the
  * files change only when this script is re-run after an upgrade:
  *
- *   pnpm --filter @isodiagrammer/fonts build:fonts
+ *   pnpm --filter @tinyscape/fonts build:fonts
  *
  * Writes:
  * - files/inter-<subset>-<weight>.woff2  for browsers (the web app, and @font-face in exports)

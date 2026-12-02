@@ -23,18 +23,18 @@ importers:
 
   packages/cli:
     dependencies:
-      '@isodiagrammer/core':
-        specifier: workspace:*
-        version: link:../core
-      '@isodiagrammer/fonts':
-        specifier: workspace:*
-        version: link:../fonts
-      '@isodiagrammer/icons':
-        specifier: workspace:*
-        version: link:../icons
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
+      '@tinyscape/core':
+        specifier: workspace:*
+        version: link:../core
+      '@tinyscape/fonts':
+        specifier: workspace:*
+        version: link:../fonts
+      '@tinyscape/icons':
+        specifier: workspace:*
+        version: link:../icons
     devDependencies:
       '@types/node':
         specifier: ^26.6.11
@@ -67,16 +67,16 @@ importers:
 
   packages/docs:
     devDependencies:
-      '@isodiagrammer/cli':
+      '@tinyscape/cli':
         specifier: workspace:*
         version: link:../cli
-      '@isodiagrammer/core':
+      '@tinyscape/core':
         specifier: workspace:*
         version: link:../core
-      '@isodiagrammer/fonts':
+      '@tinyscape/fonts':
         specifier: workspace:*
         version: link:../fonts
-      '@isodiagrammer/web':
+      '@tinyscape/web':
         specifier: workspace:*
         version: link:../web
       '@types/node':
@@ -88,7 +88,7 @@ importers:
 
   packages/fonts:
     dependencies:
-      '@isodiagrammer/core':
+      '@tinyscape/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -104,7 +104,7 @@ importers:
 
   packages/icons:
     dependencies:
-      '@isodiagrammer/core':
+      '@tinyscape/core':
         specifier: workspace:*
         version: link:../core
       fflate:
@@ -144,21 +144,21 @@ importers:
       '@codemirror/view':
         specifier: ^6.44.2
         version: 6.44.2
-      '@isodiagrammer/core':
-        specifier: workspace:*
-        version: link:../core
-      '@isodiagrammer/fonts':
-        specifier: workspace:*
-        version: link:../fonts
-      '@isodiagrammer/icons':
-        specifier: workspace:*
-        version: link:../icons
       '@lezer/common':
         specifier: ^1.5.7
         version: 1.5.7
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
+      '@tinyscape/core':
+        specifier: workspace:*
+        version: link:../core
+      '@tinyscape/fonts':
+        specifier: workspace:*
+        version: link:../fonts
+      '@tinyscape/icons':
+        specifier: workspace:*
+        version: link:../icons
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2

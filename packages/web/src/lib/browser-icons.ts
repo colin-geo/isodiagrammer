@@ -2,8 +2,8 @@
  * Browser icon provider: data: URIs, http(s)/relative URLs fetched and inlined, and packs
  * (bundled, uploaded `local:` packs, and pack.json URLs; see packs.ts).
  */
-import { type IconPack, type IconProvider, imageIcon, mimeForPath } from "@isodiagrammer/core";
-import { iconFromFile } from "@isodiagrammer/icons";
+import { type IconPack, type IconProvider, imageIcon, mimeForPath } from "@tinyscape/core";
+import { iconFromFile } from "@tinyscape/icons";
 import { isLocalSource, openPackSource } from "./packs.ts";
 
 export function browserIconProvider(base: string): IconProvider {

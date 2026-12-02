@@ -2,7 +2,7 @@
  * Drag-and-drop rules (PLAN.md §7), as pure functions over the engine's LayoutInfo so they
  * can be unit-tested without a browser.
  */
-import type { EditOp, LayoutInfo, LinkInfo, NodeInfo, Vec2 } from "@isodiagrammer/core";
+import type { EditOp, LayoutInfo, LinkInfo, NodeInfo, Vec2 } from "@tinyscape/core";
 
 export interface DropCandidate {
   id: string;

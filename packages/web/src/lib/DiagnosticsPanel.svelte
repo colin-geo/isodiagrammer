@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Diagnostic } from "@isodiagrammer/core";
+import type { Diagnostic } from "@tinyscape/core";
 import { lineCol } from "./text.ts";
 
 interface Props {

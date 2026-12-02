@@ -1,5 +1,15 @@
 /** Autosave of the working document (localStorage; documents are small text). */
-const KEY = "isodiagrammer:document:v1";
+const KEY = "tinyscape:document:v1";
+
+/** Keys from before the rename to Tinyscape, read when the new key is missing. */
+const LEGACY: Record<string, string> = {
+  "tinyscape:document:v1": "isodiagrammer:document:v1",
+  "tinyscape:ui:v1": "isodiagrammer:ui:v1",
+};
+function read(key: string): string | null {
+  const legacy = LEGACY[key];
+  return localStorage.getItem(key) ?? (legacy ? localStorage.getItem(legacy) : null);
+}
 
 export interface Saved {
   name: string;
@@ -10,7 +20,7 @@ export interface Saved {
 
 export function loadAutosave(): Saved | undefined {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = read(KEY);
     if (!raw) return undefined;
     const v = JSON.parse(raw) as Partial<Saved>;
     return typeof v.text === "string"
@@ -29,7 +39,7 @@ export function autosave(s: Saved) {
   }
 }
 
-const UI_KEY = "isodiagrammer:ui:v1";
+const UI_KEY = "tinyscape:ui:v1";
 /** The side panel over the preview; one at a time. */
 export type Panel = "help" | "icons" | "credits" | null;
 export interface UiPrefs {
@@ -40,7 +50,7 @@ export interface UiPrefs {
 }
 export function loadUi(): UiPrefs {
   try {
-    const raw = JSON.parse(localStorage.getItem(UI_KEY) ?? "{}");
+    const raw = JSON.parse(read(UI_KEY) ?? "{}");
     // Before M5 only the help panel existed (helpOpen).
     const panel: Panel = ["help", "icons", "credits"].includes(raw.panel)
       ? raw.panel

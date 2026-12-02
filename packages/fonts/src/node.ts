@@ -1,7 +1,7 @@
 /** Node access to the bundled font files: TTF paths for resvg, WOFF2 data for embedding. */
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import type { FontFaceData } from "@isodiagrammer/core";
+import type { FontFaceData } from "@tinyscape/core";
 import { FACES } from "./faces.ts";
 import { FONT_FAMILY } from "./index.ts";
 

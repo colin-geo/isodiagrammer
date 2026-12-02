@@ -3,8 +3,8 @@
  * and the coordinate readout (the grid cell under the pointer, and the `at` it would have
  * inside the group it falls in). Pure geometry; the preview draws them.
  */
-import type { LayoutInfo, NodeInfo, Pt, Vec2 } from "@isodiagrammer/core";
-import { worldVecToScreen } from "@isodiagrammer/core";
+import type { LayoutInfo, NodeInfo, Pt, Vec2 } from "@tinyscape/core";
+import { worldVecToScreen } from "@tinyscape/core";
 
 type Rotation = LayoutInfo["rotation"];
 type Direction = LayoutInfo["direction"];

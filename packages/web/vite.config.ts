@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import { serviceWorker } from "./pwa-plugin.ts";
 
 export default defineConfig({
-  // Where the app is served from, e.g. /isodiagrammer/app/ on GitHub Pages.
+  // Where the app is served from, e.g. /tinyscape/app/ on GitHub Pages.
   base: process.env.EDITOR_BASE ?? "/",
   plugins: [svelte(), serviceWorker()],
   worker: { format: "es" },

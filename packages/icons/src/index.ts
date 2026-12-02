@@ -1,5 +1,5 @@
 /**
- * @isodiagrammer/icons — the icon pack format, loaders and bundled packs (PLAN.md §8).
+ * @tinyscape/icons — the icon pack format, loaders and bundled packs (PLAN.md §8).
  * Platform code (CLI, web) supplies file access; everything here is platform-neutral.
  */
 

@@ -1,5 +1,5 @@
 /**
- * @isodiagrammer/core — framework-free engine (PLAN.md §5).
+ * @tinyscape/core — framework-free engine (PLAN.md §5).
  * Pipeline: parse → schema → resolve → layout → scene → render.
  */
 export { type CompileOptions, type CompileResult, compile } from "./compile.ts";

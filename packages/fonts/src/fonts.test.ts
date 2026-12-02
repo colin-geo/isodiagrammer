@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { fontMetricsSource } from "@isodiagrammer/core";
+import { fontMetricsSource } from "@tinyscape/core";
 import { describe, expect, test } from "vitest";
 import { buildSfnt, withTypographicNames, woffTables } from "../scripts/build-fonts.ts";
 import { FACES } from "./index.ts";

@@ -29,7 +29,7 @@ self.addEventListener("activate", (e) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.filter((k) => k.startsWith("isodiagrammer-") && k !== CACHE).map((k) => caches.delete(k)),
+          keys.filter((k) => k.startsWith("tinyscape-") && k !== CACHE).map((k) => caches.delete(k)),
         ),
       )
       .then(() => self.clients.claim()),
@@ -65,7 +65,7 @@ function listFiles(dir: string): string[] {
 export function serviceWorker(): Plugin {
   let config: ResolvedConfig;
   return {
-    name: "isodiagrammer:service-worker",
+    name: "tinyscape:service-worker",
     apply: "build",
     configResolved(c) {
       config = c;
@@ -75,7 +75,7 @@ export function serviceWorker(): Plugin {
       const files = listFiles(out);
       const hash = createHash("sha256");
       for (const f of files) hash.update(f).update(readFileSync(join(out, f)));
-      const cache = `isodiagrammer-${hash.digest("hex").slice(0, 12)}`;
+      const cache = `tinyscape-${hash.digest("hex").slice(0, 12)}`;
       writeFileSync(
         join(out, "sw.js"),
         SW(

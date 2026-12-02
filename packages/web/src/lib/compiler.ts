@@ -2,7 +2,7 @@
  * Client for the compile worker. Requests are debounced, and only the newest result is
  * delivered: a slow compile for old text never overwrites a newer one.
  */
-import type { Diagnostic, LayoutInfo } from "@isodiagrammer/core";
+import type { Diagnostic, LayoutInfo } from "@tinyscape/core";
 
 export interface CompileRequest {
   id: number;

@@ -1,13 +1,13 @@
 import { defineConfig } from "vitepress";
 import { diagramPlugin } from "../src/diagrams.ts";
 
-/** Where the site is served from, e.g. /isodiagrammer/ on GitHub Pages. */
+/** Where the site is served from, e.g. /tinyscape/ on GitHub Pages. */
 const base = process.env.DOCS_BASE ?? "/";
 /** The hosted web editor, when there is one: adds "Open in the editor" links. */
-const editorUrl = process.env.ISODIAGRAM_EDITOR_URL;
+const editorUrl = process.env.TINYSCAPE_EDITOR_URL;
 
 export default defineConfig({
-  title: "Isometric Diagrammer",
+  title: "Tinyscape",
   description: "Isometric infrastructure diagrams from YAML",
   base,
   cleanUrls: true,
@@ -50,7 +50,7 @@ export default defineConfig({
       { text: "Examples", link: "/examples" },
     ],
     search: { provider: "local" },
-    socialLinks: [{ icon: "github", link: "https://github.com/colin-geo/isodiagrammer" }],
+    socialLinks: [{ icon: "github", link: "https://github.com/colin-geo/tinyscape" }],
     footer: { message: "Released under the MIT License." },
   },
 });

@@ -1,6 +1,6 @@
 /** Export helpers: clean SVG and PNG rasterisation in the browser. */
-import { embedFonts } from "@isodiagrammer/core";
-import { embeddableFonts } from "@isodiagrammer/fonts/browser";
+import { embedFonts } from "@tinyscape/core";
+import { embeddableFonts } from "@tinyscape/fonts/browser";
 import { svgSize } from "./panzoom.ts";
 
 /** Strip editor-only attributes (hit-test ids) from the preview SVG. */

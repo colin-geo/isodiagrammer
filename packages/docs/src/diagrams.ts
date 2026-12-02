@@ -5,7 +5,7 @@
  * the build if one has problems, so the docs' examples can't go stale.
  */
 import { createHash } from "node:crypto";
-import { encodeShare } from "@isodiagrammer/web/share";
+import { encodeShare } from "@tinyscape/web/share";
 
 /** The info string that marks a block for rendering. */
 export const DIAGRAM_FENCE = /^yaml\s+diagram\b/;

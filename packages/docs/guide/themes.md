@@ -19,7 +19,7 @@ settings:
 The CLI's `--theme` overrides the document's theme, so one diagram can be rendered several ways:
 
 ```sh
-isodiagram render arch.yaml -o arch-dark.png --theme dark
+tinyscape render arch.yaml -o arch-dark.png --theme dark
 ```
 
 ## Custom themes

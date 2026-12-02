@@ -6,7 +6,7 @@
  * Two stores: small metadata (listed often, and checked by the worker before every compile)
  * and the file bytes (read only when a pack is opened).
  */
-import type { IconPackInfo } from "@isodiagrammer/core";
+import type { IconPackInfo } from "@tinyscape/core";
 
 export interface LocalPackMeta {
   name: string;
@@ -16,6 +16,7 @@ export interface LocalPackMeta {
   updated: number;
 }
 
+// The pre-rename name, kept so packs uploaded before the rename to Tinyscape stay available.
 const DB = "isodiagrammer";
 const META = "packMeta";
 const FILES = "packFiles";

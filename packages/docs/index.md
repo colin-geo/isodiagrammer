@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: Isometric Diagrammer
+  name: Tinyscape
   text: Infrastructure diagrams from YAML
   tagline: Describe your system in a few lines of YAML and get a clean isometric diagram, laid out and routed for you. Fine-tune it by dragging, and export SVG or PNG.
   actions:

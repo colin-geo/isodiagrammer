@@ -1,4 +1,4 @@
-/** `isodiagram icons import|list` (PLAN.md §8.3, §9.1). */
+/** `tinyscape icons import|list` (PLAN.md §8.3, §9.1). */
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import {
@@ -9,7 +9,7 @@ import {
   unzipFiles,
   VENDORS,
   type Vendor,
-} from "@isodiagrammer/icons";
+} from "@tinyscape/icons";
 import { listFiles, openPack } from "./icons.ts";
 
 export class IconsUsageError extends Error {}
