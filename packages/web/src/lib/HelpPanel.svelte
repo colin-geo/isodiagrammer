@@ -78,6 +78,7 @@ links:
       <li>Groups drag by their label, or anywhere once selected. A selected group has a corner handle for resizing.</li>
       <li><strong>Link</strong>: drag the round arrow handle of the selected item onto another item, or <kbd>Shift</kbd>+drag from one item to another. That adds <code>a -&gt; b</code> to <code>links:</code>.</li>
       <li><strong>Reroute</strong>: click a link to select it, then drag its line to add a joint (a <code>via:</code> waypoint). Drag a joint to move it, double-click it to remove it, or use <strong>Reset route</strong> to remove them all.</li>
+      <li><strong>Guides</strong> (top left): the compass shows which way <code>x</code> and <code>y</code> run and, with the thick arrow, the layout flow. Point at the floor to see that cell's coordinates, and its <code>at:</code> inside the group it's in. Turn them on or off with <strong>Axes</strong> and <strong>Coords</strong> by the zoom buttons.</li>
       <li><strong>Click</strong> to select (the editor jumps to it). <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> nudge by one cell. <strong>Unpin</strong> hands it back to auto-layout.</li>
       <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes edits from either side. Comments in your YAML are kept.</li>
     </ul>

@@ -8,6 +8,8 @@
  *   to move it, double-click a joint to remove it.
  * - Click selects (synced with the editor). Arrows nudge the selection; Esc deselects.
  * - Drag the background, Space+drag, middle-drag or wheel to pan; Ctrl/⌘+wheel or pinch zooms.
+ * - Guides: an axes compass (+x, +y and the layout flow) and a readout of the cell under the
+ *   pointer, with its `at` inside the group it falls in.
  */
 import {
   type EditOp,
@@ -34,6 +36,7 @@ import {
   withDescendants,
   withVia,
 } from "./drag.ts";
+import { cellInfo, compass, fmtVec } from "./guides.ts";
 import { ICON_DRAG_TYPE } from "./packs.ts";
 import { fit, panBy, svgSize, type View, zoomAt } from "./panzoom.ts";
 
@@ -53,6 +56,13 @@ interface Props {
   onredo: () => void;
   /** an icon from the picker was dropped on a resource (payload: the picker's drag data) */
   onicondrop?: (id: string, payload: string) => void;
+  /** which canvas guides are shown */
+  guides?: Guides;
+  onguides?: (g: Guides) => void;
+}
+export interface Guides {
+  compass: boolean;
+  coords: boolean;
 }
 const {
   svg,
@@ -66,6 +76,8 @@ const {
   onundo,
   onredo,
   onicondrop,
+  guides = { compass: true, coords: true },
+  onguides,
 }: Props = $props();
 
 let container: HTMLDivElement;
@@ -409,6 +421,10 @@ function onpointerdown(e: PointerEvent) {
 }
 
 function onpointermove(e: PointerEvent) {
+  if (guides.coords && e.pointerType !== "touch") {
+    const over = (e.target as Element).closest("button, .zoom, .selbar, .guides");
+    hover = over ? undefined : toWorld(e);
+  }
   const prev = pointers.get(e.pointerId);
   if (!prev) return;
   const p = local(e);
@@ -599,6 +615,45 @@ function onkeyup(e: KeyboardEvent) {
   if (e.key === " ") spaceDown = false;
 }
 
+// ---- guides ------------------------------------------------------------------------------
+/** world point under the pointer while it hovers the canvas */
+let hover = $state<Vec2>();
+const axes = $derived(layout && guides.compass ? compass(rotation, layout.direction) : undefined);
+const hoverInfo = $derived(
+  guides.coords && hover && interactive ? cellInfo(layout, hover) : undefined,
+);
+const hoverCell = $derived(
+  hoverInfo && gesture.kind === "none"
+    ? footprintPolygon(hoverInfo.cell, [1, 1], rotation)
+    : undefined,
+);
+const origin = $derived(guides.coords && interactive ? worldToScreen([0, 0], rotation) : undefined);
+const toggleGuide = (k: keyof Guides) => onguides?.({ ...guides, [k]: !guides[k] });
+/**
+ * Compass drawing (an 88×54 box): the x and y axes from a common origin framing one floor
+ * "cell", and the flow arrow through its middle.
+ */
+const compassDraw = $derived.by(() => {
+  if (!axes) return undefined;
+  const { x, y, flow } = axes;
+  const R = 28;
+  const C: Pt = [44, 27];
+  const at = (o: Pt, v: Pt, k: number): Pt => [o[0] + v[0] * k, o[1] + v[1] * k];
+  const o: Pt = [C[0] - ((x[0] + y[0]) * R) / 2, C[1] - ((x[1] + y[1]) * R) / 2];
+  const ex = at(o, x, R);
+  const ey = at(o, y, R);
+  return {
+    o,
+    ex,
+    ey,
+    lx: at(o, x, R + 8),
+    ly: at(o, y, R + 8),
+    cell: points([o, ex, at(ex, y, R), ey]),
+    f0: at(C, flow, -R * 0.42),
+    f1: at(C, flow, R * 0.42),
+  };
+});
+
 // ---- overlay shapes -----------------------------------------------------------------------
 const ghost = $derived.by(() => {
   if (dropCandidate) {
@@ -714,6 +769,7 @@ const hint = $derived.by(() => {
   {onpointermove}
   {onpointerup}
   {onpointercancel}
+  onpointerleave={() => (hover = undefined)}
   {onkeydown}
   {onkeyup}
   {ondragover}
@@ -733,6 +789,15 @@ const hint = $derived.by(() => {
     >
       {@html svg}
       <svg class="overlay" viewBox={viewBox} width={size.w} height={size.h} aria-hidden="true">
+        {#if origin}
+          <g class="origin" transform="translate({origin[0]} {origin[1]}) scale({1 / view.k})">
+            <circle r="3" />
+            <text x="6" y="-6">0, 0</text>
+          </g>
+        {/if}
+        {#if hoverCell}
+          <polygon class="hover-cell" points={points(hoverCell)} />
+        {/if}
         {#if targetGroup}
           <polygon class="target" points={points(targetGroup)} />
         {/if}
@@ -806,7 +871,51 @@ const hint = $derived.by(() => {
     </div>
   {/if}
 
+  {#if axes || hoverInfo}
+    <div class="guides" data-testid="guides">
+      {#if axes}
+        {#if compassDraw}
+          {@const d = compassDraw}
+          <svg class="compass" viewBox="0 0 88 54" width="106" height="65" role="img" aria-label="Axes; the layout flows along {axes.flowLabel}">
+            <title>World axes as drawn; the thick arrow is the auto-layout flow (settings.layout.direction)</title>
+            <defs>
+              <marker id="guide-arrow" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M0 0 6 3 0 6z" class="axis-head" />
+              </marker>
+              <marker id="guide-flow" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="3.2" markerHeight="3.2" orient="auto">
+                <path d="M0 0 6 3 0 6z" class="flow-head" />
+              </marker>
+            </defs>
+            <polygon class="cell" points={d.cell} />
+            <line class="axis" x1={d.o[0]} y1={d.o[1]} x2={d.ex[0]} y2={d.ex[1]} marker-end="url(#guide-arrow)" />
+            <line class="axis" x1={d.o[0]} y1={d.o[1]} x2={d.ey[0]} y2={d.ey[1]} marker-end="url(#guide-arrow)" />
+            <text class="axis-label" x={d.lx[0]} y={d.lx[1]}>x</text>
+            <text class="axis-label" x={d.ly[0]} y={d.ly[1]}>y</text>
+            <line class="flow" x1={d.f0[0]} y1={d.f0[1]} x2={d.f1[0]} y2={d.f1[1]} marker-end="url(#guide-flow)" />
+          </svg>
+        {/if}
+      {/if}
+      <div class="readout">
+        {#if axes}
+          <div><span class="dim">flow</span> <span class="flow-text">{axes.flowLabel}</span></div>
+        {/if}
+        {#if hoverInfo}
+          <div data-testid="cursor-cell"><span class="dim">cell</span> <code>{fmtVec(hoverInfo.cell)}</code></div>
+          {#if hoverInfo.group}
+            <div data-testid="cursor-group"><span class="dim">in {hoverInfo.group.id}</span> <code>at: {fmtVec(hoverInfo.group.at)}</code></div>
+          {/if}
+          {#if hoverInfo.node}
+            <div class="dim">on <code>{hoverInfo.node}</code></div>
+          {/if}
+        {/if}
+      </div>
+    </div>
+  {/if}
+
   <div class="zoom" role="toolbar" aria-label="Zoom">
+    <button type="button" class="toggle" aria-pressed={guides.compass} onclick={() => toggleGuide("compass")} title="Show the axes and the layout flow">Axes</button>
+    <button type="button" class="toggle" aria-pressed={guides.coords} onclick={() => toggleGuide("coords")} title="Show the grid cell under the pointer">Coords</button>
+    <span class="sep"></span>
     <button type="button" onclick={() => zoomBy(0.8)} aria-label="Zoom out" title="Zoom out (−)">−</button>
     <span class="level" data-testid="zoom-level">{Math.round(view.k * 100)}%</span>
     <button type="button" onclick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in (+)">+</button>
@@ -1055,6 +1164,90 @@ const hint = $derived.by(() => {
   }
   .zoom button:hover {
     background: var(--hover);
+  }
+  .zoom .toggle {
+    padding: 0 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .zoom .toggle[aria-pressed="true"] {
+    color: var(--accent);
+    background: var(--hover);
+  }
+  .zoom .sep {
+    width: 1px;
+    align-self: stretch;
+    margin: 3px 4px;
+    background: var(--border);
+  }
+  .guides {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 6px 6px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    font-size: 12px;
+    line-height: 1.6;
+    pointer-events: none;
+  }
+  .guides .dim {
+    color: var(--muted);
+  }
+  .guides code {
+    font-family: var(--mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .flow-text {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .compass .axis {
+    stroke: var(--muted);
+    stroke-width: 1.25;
+  }
+  .compass .cell {
+    fill: var(--hover);
+    stroke: var(--border);
+    stroke-dasharray: 2 2;
+  }
+  .compass .axis-head {
+    fill: var(--muted);
+  }
+  .compass .flow {
+    stroke: var(--accent);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+  .compass .flow-head {
+    fill: var(--accent);
+  }
+  .compass .axis-label {
+    fill: var(--text);
+    font-size: 10px;
+    font-weight: 600;
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .overlay .hover-cell {
+    fill: var(--accent);
+    fill-opacity: 0.12;
+    stroke: var(--accent);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+  .overlay .origin circle {
+    fill: var(--accent);
+  }
+  .overlay .origin text {
+    fill: var(--accent);
+    font-size: 10px;
+    font-family: var(--mono);
   }
   .level {
     min-width: 46px;
