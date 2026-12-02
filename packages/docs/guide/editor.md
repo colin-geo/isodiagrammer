@@ -12,6 +12,8 @@ YAML on the left, the diagram on the right, updated as you type.
 
 - **Drag** a resource to move it. That writes `at:` into the YAML, pinning it; dropping it inside another group also changes its `in:`. Hold <kbd>Alt</kbd> to keep it in its current group.
 - Drag a **group** by its label (or anywhere once it's selected). A selected group has a corner handle for resizing.
+- **Link** two things by dragging the round arrow handle of a selected resource or group onto another one, or by <kbd>Shift</kbd>+dragging from one to the other. That adds `a -> b` to `links:`. The target lights up green, or red if it can't be linked (to itself, or a link that already exists).
+- **Reroute** a link by clicking it, then dragging its line: each drag adds a *joint*, a [`via`](/reference/dsl) waypoint the route must pass through. Drag a joint to move it, double-click it to remove it, or click **Reset route** to hand the link back to the router. Orthogonal routes still go around boxes between joints; `route: straight` links run straight from joint to joint.
 - **Click** to select; the YAML scrolls to match, and selecting in the YAML selects in the preview. The arrow keys nudge the selection by one cell.
 - **Unpin** hands the selection back to automatic layout. **Pin all** pins everything where it is.
 - <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes from either side. Every change from the preview is a small edit to your text, so your comments and formatting stay put.

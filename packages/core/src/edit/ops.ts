@@ -6,6 +6,7 @@
 import { parseDocument } from "yaml";
 import type { LayoutInfo } from "../layout/info.ts";
 import type { ThemeName } from "../scene/theme.ts";
+import { addLink, setLinkVia } from "./links.ts";
 import {
   applyChanges,
   removeKey,
@@ -31,7 +32,14 @@ export type EditOp =
    */
   | { kind: "setIcon"; id: string; src: string; pack?: { name: string; src: string } | undefined }
   /** settings.theme, or its `extends` when the theme is a custom one (keeping its colours) */
-  | { kind: "setTheme"; name: ThemeName };
+  | { kind: "setTheme"; name: ThemeName }
+  /** Append `from -> to` to links (drag-to-link). */
+  | { kind: "addLink"; from: string; to: string }
+  /**
+   * Set the `via` waypoints (absolute world cells) of the link at `links[link]`; an empty
+   * list removes them, handing the route back to the router.
+   */
+  | { kind: "setVia"; link: number; via: readonly Vec2[] };
 
 /**
  * "Pin all": write every auto-placed node's computed position into the document, so
@@ -89,6 +97,12 @@ export function applyEdit(text: string, op: EditOp): TextChange[] {
       );
       break;
     }
+    case "addLink":
+      step(addLink(out, op.from, op.to));
+      break;
+    case "setVia":
+      step(setLinkVia(out, op.link, op.via));
+      break;
     case "setIcon": {
       if (op.pack) step(addPack(out, op.pack.name, op.pack.src));
       const icon = parseDocument(out).getIn(["resources", op.id, "icon"], true);

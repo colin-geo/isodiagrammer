@@ -23,7 +23,7 @@ export {
   setPath,
   type TextChange,
 } from "./edit/yaml-edit.ts";
-export { type LayoutInfo, layoutInfo, type NodeInfo } from "./layout/info.ts";
+export { type LayoutInfo, type LinkInfo, layoutInfo, type NodeInfo } from "./layout/info.ts";
 export { parseDiagram, type SourceMap } from "./parse/parse.ts";
 export { embedFonts, type FontFaceData, facesFor } from "./render/fonts.ts";
 export { renderSvg } from "./render/svg.ts";

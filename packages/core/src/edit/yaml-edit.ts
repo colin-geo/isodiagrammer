@@ -27,7 +27,7 @@ export type Vec2 = readonly [number, number];
 
 const SECTIONS = ["resources", "groups"] as const;
 
-function rangeOf(node: Node): Range {
+export function rangeOf(node: Node): Range {
   if (!node.range) throw new Error("node has no source range");
   return node.range;
 }
@@ -45,13 +45,13 @@ function findEntry(text: string, id: string): Pair<Node, Node | null> {
   throw new Error(`no group or resource with id "${id}"`);
 }
 
-function findKey(map: YAMLMap, key: string): Pair<Node, Node | null> | undefined {
+export function findKey(map: YAMLMap, key: string): Pair<Node, Node | null> | undefined {
   return map.items.find((p) => isScalar(p.key) && p.key.value === key) as
     | Pair<Node, Node | null>
     | undefined;
 }
 
-function lineStart(text: string, pos: number): number {
+export function lineStart(text: string, pos: number): number {
   return text.lastIndexOf("\n", pos - 1) + 1;
 }
 
@@ -71,38 +71,64 @@ const fmt = (v: Vec2 | string) => (typeof v === "string" ? v : fmtVec(v));
 export function setKey(text: string, id: string, key: string, value: Vec2 | string): TextChange[] {
   const entry = findEntry(text, id);
   const node = entry.value;
-  const pairText = `${key}: ${fmt(value)}`;
 
   // `web:` with no value, or `web: ~`
   if (node === null || (isScalar(node) && node.value === null)) {
     const colon = text.indexOf(":", rangeOf(entry.key)[1]);
     const to = node ? Math.max(colon + 1, rangeOf(node)[1]) : colon + 1;
-    return [{ from: colon + 1, to, insert: ` { ${pairText} }` }];
+    return [{ from: colon + 1, to, insert: ` { ${key}: ${fmt(value)} }` }];
   }
   if (!isMap(node)) throw new Error(`"${id}" is not a mapping`);
 
-  const existing = findKey(node, key);
+  const v = findKey(node, key)?.value;
+  // Edit the two numbers in place: keeps flow `[4, 1]` *and* block `- 4\n- 1` styles.
+  if (
+    v &&
+    typeof value !== "string" &&
+    isSeq(v) &&
+    v.items.length === 2 &&
+    v.items.every((i) => isScalar(i))
+  ) {
+    return v.items.map((item, i) => {
+      const [from, to] = rangeOf(item as Node);
+      return { from, to, insert: String(value[i]) };
+    });
+  }
+  return setMapKey(text, node, key, fmt(value));
+}
+
+/**
+ * Set (or add) `key: <valueText>` in a map node, keeping comments, key order and the map's
+ * flow/block style. `valueText` is YAML written verbatim; it should be flow style (one line).
+ */
+export function setMapKey(
+  text: string,
+  map: YAMLMap,
+  key: string,
+  valueText: string,
+): TextChange[] {
+  const pairText = `${key}: ${valueText}`;
+  const existing = findKey(map, key);
   if (existing?.value) {
     const v = existing.value;
-    // Edit the two numbers in place: keeps flow `[4, 1]` *and* block `- 4\n- 1` styles.
-    if (
-      typeof value !== "string" &&
-      isSeq(v) &&
-      v.items.length === 2 &&
-      v.items.every((i) => isScalar(i))
-    ) {
-      return v.items.map((item, i) => {
-        const [from, to] = rangeOf(item as Node);
-        return { from, to, insert: String(value[i]) };
-      });
-    }
     const [from, to] = rangeOf(v);
-    return [{ from, to, insert: fmt(value) }];
+    // A block collection starts on the next line: replace from the colon instead, and keep
+    // the newline its range ends with.
+    if ((isMap(v) || isSeq(v)) && !v.flow) {
+      const colon = text.indexOf(":", rangeOf(existing.key)[1]);
+      return [{ from: colon + 1, to, insert: ` ${valueText}${text[to - 1] === "\n" ? "\n" : ""}` }];
+    }
+    return [{ from, to, insert: valueText }];
+  }
+  if (existing) {
+    // `key:` with no value
+    const colon = text.indexOf(":", rangeOf(existing.key)[1]);
+    return [{ from: colon + 1, to: colon + 1, insert: ` ${valueText}` }];
   }
 
-  const [mapStart, mapValueEnd] = rangeOf(node);
-  if (node.flow) {
-    const last = node.items.at(-1);
+  const [mapStart, mapValueEnd] = rangeOf(map);
+  if (map.flow) {
+    const last = map.items.at(-1);
     if (!last) {
       // `{}` → `{ key: value }`
       return [{ from: mapStart + 1, to: mapValueEnd - 1, insert: ` ${pairText} ` }];
@@ -112,7 +138,7 @@ export function setKey(text: string, id: string, key: string, value: Vec2 | stri
   }
 
   // Block map: new line after the map's last entry, at the indentation of its first key.
-  const firstKey = node.items[0]?.key as Node;
+  const firstKey = map.items[0]?.key as Node;
   const indent = " ".repeat(rangeOf(firstKey)[0] - lineStart(text, rangeOf(firstKey)[0]));
   const line = `${indent}${pairText}`;
   const insertAt = mapValueEnd;
@@ -122,22 +148,25 @@ export function setKey(text: string, id: string, key: string, value: Vec2 | stri
 
 /** Remove `key:` from a group/resource entry. No-op if absent. */
 export function removeKey(text: string, id: string, key: string): TextChange[] {
-  const entry = findEntry(text, id);
-  const value = entry.value;
-  if (!isMap(value)) return [];
-  const idx = value.items.findIndex((p) => isScalar(p.key) && p.key.value === key);
+  const value = findEntry(text, id).value;
+  return isMap(value) ? removeMapKey(text, value, key) : [];
+}
+
+/** Remove `key:` from a map node, with its line(s) in block style. No-op if absent. */
+export function removeMapKey(text: string, map: YAMLMap, key: string): TextChange[] {
+  const idx = map.items.findIndex((p) => isScalar(p.key) && p.key.value === key);
   if (idx === -1) return [];
-  const pair = value.items[idx] as Pair<Node, Node | null>;
+  const pair = map.items[idx] as Pair<Node, Node | null>;
   const keyStart = rangeOf(pair.key)[0];
   const valEnd = pair.value ? rangeOf(pair.value)[1] : rangeOf(pair.key)[1];
 
-  if (value.flow) {
-    const prev = value.items[idx - 1] as Pair<Node, Node | null> | undefined;
+  if (map.flow) {
+    const prev = map.items[idx - 1] as Pair<Node, Node | null> | undefined;
     if (prev) {
       const prevEnd = prev.value ? rangeOf(prev.value)[1] : rangeOf(prev.key)[1];
       return [{ from: prevEnd, to: valEnd, insert: "" }];
     }
-    const next = value.items[idx + 1] as Pair<Node, Node | null> | undefined;
+    const next = map.items[idx + 1] as Pair<Node, Node | null> | undefined;
     return [{ from: keyStart, to: next ? rangeOf(next.key)[0] : valEnd, insert: "" }];
   }
 
@@ -146,7 +175,13 @@ export function removeKey(text: string, id: string, key: string): TextChange[] {
   // Block collections' ranges already end at the start of the following line.
   const lineEnd = text[valEnd - 1] === "\n" ? valEnd : nextLineStart(text, valEnd);
   const end = Math.max(nodeEnd, lineEnd);
-  return [{ from: lineStart(text, keyStart), to: end, insert: "" }];
+  // The first key of a `- key: …` sequence item shares its line with the dash: keep the
+  // dash, and pull the next key up onto its line (it's at the same column).
+  const start = lineStart(text, keyStart);
+  const next = map.items[idx + 1] as Pair<Node, Node | null> | undefined;
+  if (next && /-\s*$/.test(text.slice(start, keyStart)))
+    return [{ from: keyStart, to: rangeOf(next.key)[0], insert: "" }];
+  return [{ from: start, to: end, insert: "" }];
 }
 
 /** Set (or add) `at:`, i.e. pin a node. */

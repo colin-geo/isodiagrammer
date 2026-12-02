@@ -2,7 +2,7 @@
  * Drag-and-drop rules (PLAN.md §7), as pure functions over the engine's LayoutInfo so they
  * can be unit-tested without a browser.
  */
-import type { EditOp, LayoutInfo, NodeInfo, Vec2 } from "@isodiagrammer/core";
+import type { EditOp, LayoutInfo, LinkInfo, NodeInfo, Vec2 } from "@isodiagrammer/core";
 
 export interface DropCandidate {
   id: string;
@@ -128,14 +128,81 @@ export function computeResize(
   return { id, size, valid: true, changed };
 }
 
-/** The innermost node whose source entry contains `pos` (for editor → preview selection). */
+export interface LinkCandidate {
+  from: string;
+  /** the node under the pointer */
+  to: string | undefined;
+  valid: boolean;
+  reason?: string;
+}
+
+/** Can a new link `from -> to` be added (drag-to-link)? */
+export function computeLink(
+  layout: LayoutInfo,
+  from: string,
+  to: string | undefined,
+): LinkCandidate {
+  if (to === undefined) return { from, to, valid: false, reason: "Drop on a resource or group" };
+  if (to === from) return { from, to, valid: false, reason: "Can't link to itself" };
+  if (!layout.nodes.some((n) => n.id === to))
+    return { from, to, valid: false, reason: "Not a node" };
+  // The shorthand's id is `from->to`; a second one would be a duplicate id.
+  if (layout.links.some((l) => l.id === `${from}->${to}`))
+    return { from, to, valid: false, reason: `Already linked to “${to}”` };
+  return { from, to, valid: true };
+}
+
+/** Distance along a polyline to the point on it closest to `p`, and how far away `p` is. */
+export function alongPolyline(points: readonly Vec2[], p: Vec2): { at: number; dist: number } {
+  let best = { at: 0, dist: Number.POSITIVE_INFINITY };
+  let walked = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1] as Vec2;
+    const b = points[i] as Vec2;
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy);
+    const t =
+      len === 0
+        ? 0
+        : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len ** 2));
+    const dist = Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
+    if (dist < best.dist - 1e-9) best = { at: walked + len * t, dist };
+    walked += len;
+  }
+  return best;
+}
+
+const cellCentre = ([x, y]: Vec2): Vec2 => [x + 0.5, y + 0.5];
+
+/**
+ * Where a new waypoint pressed at world point `p` on the link's route goes in its `via`
+ * list: after every existing waypoint that comes earlier along the route.
+ */
+export function viaInsertIndex(link: LinkInfo, p: Vec2): number {
+  const at = alongPolyline(link.points, p).at;
+  return link.via.filter((v) => alongPolyline(link.points, cellCentre(v)).at < at).length;
+}
+
+/** The link's `via` with waypoint `i` moved to `cell` (or inserted there, if `insert`). */
+export function withVia(link: LinkInfo, i: number, cell: Vec2, insert = false): Vec2[] {
+  const via = link.via.map(([x, y]) => [x, y] as Vec2);
+  via.splice(i, insert ? 0 : 1, [cell[0], cell[1]]);
+  return via;
+}
+
+/**
+ * The innermost node, or the link, whose source entry contains `pos` (for editor → preview
+ * selection).
+ */
 export function nodeAtSource(layout: LayoutInfo, pos: number): string | undefined {
   let best: NodeInfo | undefined;
   for (const n of layout.nodes) {
     if (!n.entry || pos < n.entry.from || pos > n.entry.to) continue;
     if (!best?.entry || n.entry.to - n.entry.from < best.entry.to - best.entry.from) best = n;
   }
-  return best?.id;
+  if (best) return best.id;
+  return layout.links.find((l) => l.entry && pos >= l.entry.from && pos <= l.entry.to)?.id;
 }
 
 /** Arrow keys → world delta for nudging, following the screen layout of the current view. */
@@ -170,6 +237,28 @@ export function nudgeDelta(key: string, rotation: 0 | 90 | 180 | 270): Vec2 | un
 export function applyOpToLayout(layout: LayoutInfo, op: EditOp): LayoutInfo {
   // no geometry change
   if (op.kind === "setIcon" || op.kind === "addPack" || op.kind === "setTheme") return layout;
+  if (op.kind === "addLink") {
+    // Drawn once the next render arrives; listed now so a repeat drag sees it as a duplicate.
+    const link: LinkInfo = {
+      id: `${op.from}->${op.to}`,
+      index: Math.max(-1, ...layout.links.map((l) => l.index)) + 1,
+      from: op.from,
+      to: op.to,
+      route: "orthogonal",
+      via: [],
+      points: [],
+      entry: undefined,
+    };
+    return { ...layout, links: [...layout.links, link] };
+  }
+  if (op.kind === "setVia") {
+    return {
+      ...layout,
+      links: layout.links.map((l) =>
+        l.index === op.link ? { ...l, via: op.via.map(([x, y]) => [x, y] as Vec2) } : l,
+      ),
+    };
+  }
   if (op.kind === "pinAll") {
     const ids = new Set(op.nodes.map((n) => n.id));
     return {

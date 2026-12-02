@@ -9,7 +9,8 @@
  * - each bend costs extra, and so does sharing a lane with an earlier link (crossing one
  *   costs a little), which spreads parallel links into separate lanes;
  * - arrowheads into a solid always land on a visible front side (`right` or `left`).
- * `via` waypoints are routed segment by segment; `fromSide`/`toSide` restrict the ports.
+ * `via` waypoints are routed segment by segment (straight routes run straight through their
+ * centres); `fromSide`/`toSide` restrict the ports.
  * If A* can't find a way (e.g. a node walled in), the simple M1 router is the fallback.
  */
 import type { LinkModel, Rotation, Side, Vec2 } from "../resolve/resolve.ts";
@@ -529,7 +530,11 @@ export function routeLinks(
       const p0 = exitPoint(inner, [cx, outer.y1]);
       points = inner === a ? [p0, [cx, outer.y1]] : [[cx, outer.y1], p0];
     } else if (link.route === "straight") {
-      points = [exitPoint(a, centre(b)), exitPoint(b, centre(a))];
+      // A direct line, or straight lines through the centres of the `via` cells.
+      const mids = viaCells(link).map(([x, y]) => [x + 0.5, y + 0.5] as Vec2);
+      const first = mids[0] ?? centre(b);
+      const last = mids.at(-1) ?? centre(a);
+      points = [exitPoint(a, first), ...mids, exitPoint(b, last)];
     } else {
       const fromSides = link.fromSide ? [link.fromSide] : ALL_SIDES;
       // A start arrowhead on a solid source must be visible too.

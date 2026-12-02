@@ -24,9 +24,9 @@ describe("pinAll", () => {
       expect(layoutInfo(after)?.nodes.every((n) => n.pinned)).toBe(true);
       const comments = (t: string) => t.split("\n").filter((l) => l.trimStart().startsWith("#"));
       expect(comments(frozen)).toEqual(comments(text));
-      expect(pinAllOp(layoutInfo(after) ?? { rotation: 0, groupPadding: 2, nodes: [] })).toBe(
-        undefined,
-      );
+      expect(
+        pinAllOp(layoutInfo(after) ?? { rotation: 0, groupPadding: 2, nodes: [], links: [] }),
+      ).toBe(undefined);
     },
   );
 });
