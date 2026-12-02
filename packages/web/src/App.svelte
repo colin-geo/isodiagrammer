@@ -7,7 +7,7 @@ import {
   pinAllOp,
   THEME_NAMES,
   type ThemeName,
-} from "@isodiagrammer/core";
+} from "@tinyscape/core";
 import { onDestroy, onMount } from "svelte";
 import CreditsPanel from "./lib/CreditsPanel.svelte";
 import { type CompileResponse, Compiler, createCompileWorker } from "./lib/compiler.ts";
@@ -129,7 +129,7 @@ const stale = $derived(
 );
 
 $effect(() => {
-  document.title = `${dirty ? "• " : ""}${name} · Isometric Diagrammer`;
+  document.title = `${dirty ? "• " : ""}${name} · Tinyscape`;
 });
 
 // ---- compile pipeline --------------------------------------------------------------
@@ -386,7 +386,7 @@ function togglePanel(panel: Exclude<Panel, null>) {
   <header class="toolbar">
     <div class="brand">
       <img src="{import.meta.env.BASE_URL}favicon.svg" alt="" width="20" height="20" />
-      <span>Isometric Diagrammer</span>
+      <span>Tinyscape</span>
     </div>
     <div class="file" title={name}>
       <span class="name" data-testid="doc-name">{name}</span>

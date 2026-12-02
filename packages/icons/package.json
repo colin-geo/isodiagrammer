@@ -1,9 +1,9 @@
 {
-  "name": "@isodiagrammer/icons",
+  "name": "@tinyscape/icons",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Icon pack format, loaders and bundled packs for Isometric Diagrammer",
+  "description": "Icon pack format, loaders and bundled packs for Tinyscape",
   "exports": {
     ".": "./src/index.ts"
   },
@@ -12,7 +12,7 @@
     "build:packs": "node scripts/build-packs.ts"
   },
   "dependencies": {
-    "@isodiagrammer/core": "workspace:*",
+    "@tinyscape/core": "workspace:*",
     "fflate": "0.8.3",
     "zod": "^4.6.7"
   },

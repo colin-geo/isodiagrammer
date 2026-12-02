@@ -12,7 +12,7 @@ import {
   type LoadedIcon,
   mimeForPath,
   parseSvgIcon,
-} from "@isodiagrammer/core";
+} from "@tinyscape/core";
 import { z } from "zod";
 
 export interface IconEntry {

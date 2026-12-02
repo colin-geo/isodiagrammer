@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** `isodiagram` — render, validate and inspect diagrams (PLAN.md §9.1). */
+/** `tinyscape` — render, validate and inspect diagrams (PLAN.md §9.1). */
 import { watch } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
@@ -18,25 +18,25 @@ import {
   THEME_NAMES,
   type ThemeName,
   VERSION,
-} from "@isodiagrammer/core";
-import { FONT_FAMILY } from "@isodiagrammer/fonts";
-import { embeddableFonts, ttfFiles } from "@isodiagrammer/fonts/node";
+} from "@tinyscape/core";
+import { FONT_FAMILY } from "@tinyscape/fonts";
+import { embeddableFonts, ttfFiles } from "@tinyscape/fonts/node";
 import { nodeIconProvider } from "./icons.ts";
 import { IconsUsageError, importCommand, listCommand } from "./icons-cmd.ts";
 
-const HELP = `isodiagram ${VERSION} — isometric infrastructure diagrams from YAML
+const HELP = `tinyscape ${VERSION} — isometric infrastructure diagrams from YAML
 
 Usage:
-  isodiagram render <file.yaml> -o <out.svg|out.png> [--scale 2] [--theme <name>] [--watch]
+  tinyscape render <file.yaml> -o <out.svg|out.png> [--scale 2] [--theme <name>] [--watch]
                     [--no-embed-font]
-  isodiagram validate <file.yaml>... [--format text|json]
-  isodiagram freeze <file.yaml> [--stdout]
+  tinyscape validate <file.yaml>... [--format text|json]
+  tinyscape freeze <file.yaml> [--stdout]
                                     Pin every auto-placed node: write its computed at: into
                                     the file (comments and formatting are kept)
-  isodiagram schema                 Print the DSL JSON Schema (for VS Code yaml.schemas)
-  isodiagram icons import <aws|azure|gcp|generic|auto> <download.zip|folder> -o <dir> [--name <n>]
+  tinyscape schema                 Print the DSL JSON Schema (for VS Code yaml.schemas)
+  tinyscape icons import <aws|azure|gcp|generic|auto> <download.zip|folder> -o <dir> [--name <n>]
                                     Turn your own vendor icon download into a pack folder
-  isodiagram icons list <pack> [--search <text>]
+  tinyscape icons list <pack> [--search <text>]
                                     List icon ids in builtin:fontawesome-free, builtin:kubernetes,
                                     a folder or a pack.json
 

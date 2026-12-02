@@ -54,7 +54,7 @@ links:
 
 A group with a fixed `size` keeps it; if its contents don't fit you get `E_GROUP_TOO_SMALL`. Without `size` a group fits its children.
 
-In the [web editor](/guide/editor), dragging something in the preview writes its `at` for you, and **Pin all** pins everything at once. From the command line, `isodiagram freeze` does the same: it writes every computed position into the file, keeping your comments, so the layout can't shift when the diagram changes later.
+In the [web editor](/guide/editor), dragging something in the preview writes its `at` for you, and **Pin all** pins everything at once. From the command line, `tinyscape freeze` does the same: it writes every computed position into the file, keeping your comments, so the layout can't shift when the diagram changes later.
 
 ## Sizes, heights and shapes
 

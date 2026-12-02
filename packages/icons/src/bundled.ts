@@ -2,7 +2,7 @@
  * Bundled packs (`builtin:<name>` under icons.packs). Each pack's data is a separate generated
  * module, imported on first use, so bundlers split it into its own lazily loaded chunk.
  */
-import type { LoadedIcon } from "@isodiagrammer/core";
+import type { LoadedIcon } from "@tinyscape/core";
 import { BUNDLED_INFO, type BundledPackName } from "./bundled-info.ts";
 import type { ListablePack } from "./pack.ts";
 

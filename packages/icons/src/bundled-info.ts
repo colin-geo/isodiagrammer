@@ -1,5 +1,5 @@
 /** Licence and attribution of the bundled packs (PLAN.md §8.3), shown on the Credits page. */
-import type { IconPackInfo } from "@isodiagrammer/core";
+import type { IconPackInfo } from "@tinyscape/core";
 
 export const BUNDLED_INFO = {
   "fontawesome-free": {

@@ -20,14 +20,14 @@ async function cli(...args: string[]) {
   }
 }
 
-const tmp = () => mkdtempSync(join(tmpdir(), "isodiagram-test-"));
+const tmp = () => mkdtempSync(join(tmpdir(), "tinyscape-test-"));
 
-describe("isodiagram CLI", () => {
+describe("tinyscape CLI", () => {
   test("--version and --help", async () => {
     expect((await cli("--version")).stdout).toMatch(/^\d+\.\d+\.\d+/);
     const help = await cli("--help");
     expect(help.code).toBe(0);
-    expect(help.stdout).toContain("isodiagram render");
+    expect(help.stdout).toContain("tinyscape render");
   });
 
   test("render to SVG", async () => {

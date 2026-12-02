@@ -1,6 +1,6 @@
 /**
  * Zip archives → a flat file map, for packs uploaded in the web app and vendor downloads
- * given to `isodiagram icons import`. Platform-neutral (fflate).
+ * given to `tinyscape icons import`. Platform-neutral (fflate).
  */
 import { unzipSync } from "fflate";
 

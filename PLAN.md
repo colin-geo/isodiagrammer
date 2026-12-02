@@ -1,4 +1,4 @@
-# Isometric Diagrammer — PLAN (v2, clean rewrite)
+# Tinyscape — PLAN (v2, clean rewrite)
 
 ## 1. What we're building
 
@@ -46,9 +46,9 @@ The goal is to publish it for others to use (e.g. Tiny Tool Town), so polish, do
 
 ```
 packages/
-  core/       @isodiagrammer/core   pure TS: parse → resolve → layout → scene → svg; edit ops
-  icons/      @isodiagrammer/icons  icon pack format, loader, bundled packs, pack build scripts
-  cli/        @isodiagrammer/cli    `isodiagram` command (Node)
+  core/       @tinyscape/core   pure TS: parse → resolve → layout → scene → svg; edit ops
+  icons/      @tinyscape/icons  icon pack format, loader, bundled packs, pack build scripts
+  cli/        @tinyscape/cli    `tinyscape` command (Node)
   web/        Svelte + Vite app (PWA)
 examples/     example diagrams: docs gallery and golden-test fixtures
 docs/         user docs (DSL reference generated partly from the schema)
@@ -195,7 +195,7 @@ Layout runs in **ground-plane grid space** (2D, integer cells). Projection to is
 4. Group sizes are computed bottom-up from children plus padding, unless `size` is given.
 5. **Determinism:** inputs are always fed to ELK in document order, and golden tests assert that identical input gives identical output.
 
-**Stability caveat:** adding a node can reshuffle unpinned siblings. Two mitigations: dragging a node pins it (§7), and a **"Pin all"** command (CLI: `isodiagram freeze`) writes every computed `at` into the YAML.
+**Stability caveat:** adding a node can reshuffle unpinned siblings. Two mitigations: dragging a node pins it (§7), and a **"Pin all"** command (CLI: `tinyscape freeze`) writes every computed `at` into the YAML.
 
 ### 6.2 Link routing
 
@@ -274,7 +274,7 @@ Only packs whose licence clearly allows redistribution are bundled:
 
 Every pack's licence and attribution is shown on an in-app **Credits** page. Exported SVGs can include a `<metadata>` attribution block.
 
-**AWS, Azure and GCP architecture icons** are free to use _in diagrams_, but whether they may be _redistributed inside a tool_ is unclear. Plan: provide a `isodiagram icons import <vendor> <downloaded-zip>` command that converts the user's own official download into a pack. Bundle them only after confirming each vendor's current terms (§11).
+**AWS, Azure and GCP architecture icons** are free to use _in diagrams_, but whether they may be _redistributed inside a tool_ is unclear. Plan: provide a `tinyscape icons import <vendor> <downloaded-zip>` command that converts the user's own official download into a pack. Bundle them only after confirming each vendor's current terms (§11).
 
 ### 8.4 Picker UI
 
@@ -284,19 +284,19 @@ The picker lets users search across all loaded packs by id and tags, preview ico
 
 ## 9. Front ends
 
-### 9.1 CLI (`isodiagram`)
+### 9.1 CLI (`tinyscape`)
 
 ```
-isodiagram render arch.yaml -o arch.svg            # format from extension: .svg | .png
-isodiagram render arch.yaml -o arch.png --scale 2 --theme dark
-isodiagram render arch.yaml --watch
-isodiagram validate arch.yaml                      # non-zero exit on errors; --format json for CI
-isodiagram freeze arch.yaml                        # pin all positions (rewrites the file; --stdout prints instead)
-isodiagram schema > isodiagram.schema.json         # for VS Code yaml.schemas
-isodiagram icons import aws ./Asset-Package.zip -o ./icons/aws
+tinyscape render arch.yaml -o arch.svg            # format from extension: .svg | .png
+tinyscape render arch.yaml -o arch.png --scale 2 --theme dark
+tinyscape render arch.yaml --watch
+tinyscape validate arch.yaml                      # non-zero exit on errors; --format json for CI
+tinyscape freeze arch.yaml                        # pin all positions (rewrites the file; --stdout prints instead)
+tinyscape schema > tinyscape.schema.json         # for VS Code yaml.schemas
+tinyscape icons import aws ./Asset-Package.zip -o ./icons/aws
 ```
 
-PNG output goes through resvg with the bundled font. Distributed on npm (`npx @isodiagrammer/cli`). A ready-made GitHub Action is a stretch goal.
+PNG output goes through resvg with the bundled font. Distributed on npm (`npx @tinyscape/cli`). A ready-made GitHub Action is a stretch goal.
 
 ### 9.2 Web app (`packages/web`)
 
@@ -376,13 +376,14 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 - Drag-to-link, and custom link routes with draggable joints (`via` waypoints) (§22).
 - Resource label size and side (`labelSize`, `labelSide`); ground labels centred (§23).
 - Canvas guides: axes/flow compass and cursor coordinates (§24).
+- Rename to Tinyscape (§25), then an identity around the name.
 - npm publish via Changesets, landing page, Tiny Tool Town submission.
 
 ---
 
 ## 12. Out of scope for v1 (future ideas)
 
-- **Desktop app.** The installable PWA covers "app in its own window" for v1. If a native app is wanted later, wrap `packages/web` in a shell (Tauri or Electron) and add a second `Platform` implementation for native file dialogs, watching the open file for edits made in another editor, local icon folders and `.iso.yaml` file associations. The core, CLI and web code need no changes. This is a self-contained piece a contributor could take on.
+- **Desktop app.** The installable PWA covers "app in its own window" for v1. If a native app is wanted later, wrap `packages/web` in a shell (Tauri or Electron) and add a second `Platform` implementation for native file dialogs, watching the open file for edits made in another editor, local icon folders and `.tinyscape.yaml` file associations. The core, CLI and web code need no changes. This is a self-contained piece a contributor could take on.
 
 - Stacked or elevated objects (`z`) and raised links (needs a more general depth sort)
 - Custom 3D shape definitions
@@ -398,7 +399,7 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 - **elkjs licence**: EPL-2.0 (or GPL-3.0). Fine as an unmodified dependency of an MIT project. Keep it unmodified and list it in the Credits page and third-party notices.
 - **elkjs size**: about 1 MB+, so it must be lazy-loaded. If that's unacceptable, a small custom layered layout is the fallback.
 - ~~**Font consistency**~~ resolved in M6 (§21): Inter is bundled, measured exactly and embedded in exports. What's left: scripts other than Latin fall back to system fonts and estimated widths.
-- **Naming**: check that the npm scope `@isodiagrammer` and the domain are available before publishing.
+- ~~**Naming**~~ resolved (§25): renamed to Tinyscape; the `tinyscape` npm org is claimed.
 
 ---
 
@@ -566,7 +567,7 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 **Freeze:**
 - `pinAllOp(layout)` produces a `pinAll` edit op, which applies as one minimal change.
 - The web app has a **Pin all** toolbar button (one undo step). It's enabled only when the layout matches the text and there are no errors.
-- `isodiagram freeze <file> [--stdout]` rewrites the file in place, and refuses to if the document has errors.
+- `tinyscape freeze <file> [--stdout]` rewrites the file in place, and refuses to if the document has errors.
 - A test freezes the examples and checks that the SVG is byte-identical and the comments survive.
 
 **Still open:**
@@ -607,7 +608,7 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 
 **Zips:** fflate, platform-neutral. Nested zips are unpacked in place, `__MACOSX` and dotfiles are skipped, and limits (20,000 files, 300 MB) guard against zip bombs.
 
-**CLI:** `isodiagram icons import <aws|azure|gcp|generic|auto> <zip|folder> -o <dir> [--name]` writes `pack.json` plus one file per icon. It refuses a non-empty folder that isn't already a pack. `isodiagram icons list <pack> [--search]` prints ids and tags, id matches first.
+**CLI:** `tinyscape icons import <aws|azure|gcp|generic|auto> <zip|folder> -o <dir> [--name]` writes `pack.json` plus one file per icon. It refuses a non-empty folder that isn't already a pack. `tinyscape icons list <pack> [--search]` prints ids and tags, id matches first.
 
 **Edit ops:** `setIcon` (sets `icon`, or only its `src` when the icon is written as an object, so `faces` etc. survive) and `addPack`. Both build on a new `setPath`, which creates missing maps in the existing style. `icons:` is inserted before the first diagram section, above any comment lines that introduce it. `scalarText` quotes only where a plain scalar wouldn't read back unchanged (`@alias`, spaces, `true`, numbers…). A pick that also declares its pack is still one text change, so one undo step.
 
@@ -674,7 +675,7 @@ The schema rejects these as unknown keys rather than silently ignoring them.
   - **Examples** from `examples/`, and **theme previews** from `guide/theme-sample.yaml` in each built-in theme.
 - **Live snippets:** a fenced block marked ` ```yaml diagram ` shows its YAML with the rendered diagram beneath it. Rendering is async and markdown-it isn't, so the generator pre-renders each block to a file named by a hash of its content, and a small markdown-it plugin adds the `<img>`. The build fails on any problem in a docs diagram (examples may show warnings on purpose), and CI runs `pnpm docs:build`, so the docs' YAML can't go stale.
 - **Schema descriptions:** every key now has one, with its default, and a core test enforces it. They're also the editor's hover docs. VitePress reads a trailing `{…}` in a table cell as attributes, so code samples in descriptions are in backticks, and the generator escapes braces and angle brackets outside them.
-- **Hosting:** one GitHub Pages site, deployed by `.github/workflows/pages.yml` on every push to `main`: the docs at https://colin-geo.github.io/isodiagrammer/ (`DOCS_BASE`) and the editor at https://colin-geo.github.io/isodiagrammer/app/ (Vite `base` from `EDITOR_BASE`). The editor went in a subfolder so the docs' URLs stayed put. Its service worker is registered from `app/`, so its scope (and offline cache) covers only the editor. The docs build sets `ISODIAGRAM_EDITOR_URL`, so every docs diagram has an "Open in the editor" share link and the nav links to the editor; the editor's Help panel links back to the docs.
+- **Hosting:** one GitHub Pages site, deployed by `.github/workflows/pages.yml` on every push to `main`: the docs at https://colin-geo.github.io/tinyscape/ (`DOCS_BASE`) and the editor at https://colin-geo.github.io/tinyscape/app/ (Vite `base` from `EDITOR_BASE`). The editor went in a subfolder so the docs' URLs stayed put. Its service worker is registered from `app/`, so its scope (and offline cache) covers only the editor. The docs build sets `TINYSCAPE_EDITOR_URL`, so every docs diagram has an "Open in the editor" share link and the nav links to the editor; the editor's Help panel links back to the docs.
 - `pnpm docs:dev` / `pnpm docs:build`; `preview` uses port 4174, since the e2e server uses 4173.
 
 **Tests:** 230 unit tests and 28 Playwright tests.
@@ -685,7 +686,7 @@ The schema rejects these as unknown keys rather than silently ignoring them.
 
 **Problem:** labels were sized with a per-character estimate (`0.56 × size` per character), and drawn in whatever `Inter, 'Segoe UI', system-ui…` resolved to. Inter wasn't shipped anywhere, so resvg fell back to a system font, and labels and note text came out wider or narrower than their boxes.
 
-**`packages/fonts`** (`@isodiagrammer/fonts`): Inter 4 from the pinned `@fontsource/inter` 5.3.0, Latin and Latin Extended subsets, weights 400/500/600/700 (the four the scene uses). `build:fonts` writes:
+**`packages/fonts`** (`@tinyscape/fonts`): Inter 4 from the pinned `@fontsource/inter` 5.3.0, Latin and Latin Extended subsets, weights 400/500/600/700 (the four the scene uses). `build:fonts` writes:
 - `files/*.woff2` for browsers, and `files/*.ttf` for resvg, which can't read WOFF. The TTFs are converted from WOFF1 (inflate the tables, rebuild the sfnt with checksums), and **typographic names (IDs 16/17) are added**. Fontsource's static Medium and SemiBold files have family "Inter Medium"/"Inter SemiBold" and no ID 16. Browsers don't care, because @font-face assigns the family, but resvg takes the family from the file, so without them it drew weights 500/600 with 400/700.
 - `files/LICENSE-Inter.txt` (OFL-1.1; Inter has no reserved font name, so adding names is allowed).
 - `core/src/text/metrics.ts`: advance widths for every codepoint in both subsets, plus kerning and ligatures. 61 KB, 15 KB gzipped.
@@ -749,3 +750,10 @@ Two editor-only aids for writing positions by hand. They're drawn by the preview
 - **Coordinates**: hovering (mouse or pen, not touch) maps the pointer through the diagram SVG's screen CTM to world coordinates. The readout shows the floored cell, the innermost covering group with the cell relative to it (`at` is parent-relative: `cell − group.abs`), and the resource covering it. The cell is highlighted in the overlay, and a `0, 0` marker shows the origin. The highlight only shows when no gesture is active, so it doesn't fight drag ghosts.
 - The pure geometry is in `web/src/lib/guides.ts` (unit tested). The **Axes** and **Coords** toggles by the zoom buttons persist in the UI prefs (`guides`, both on by default). The card has `pointer-events: none`, so it never blocks the canvas.
 
+## 25. Rename to Tinyscape (2026-12-02)
+
+"Isometric Diagrammer" described the tool but wasn't a name: it came in two spellings (`isodiagram` for the CLI, `@isodiagrammer` for the scope), and the "iso-" space is crowded (isoflow, and `isoplan`/`isostack` on npm, both updated in October 2026). Diorama was the first choice, but its npm scope is taken and already holds a `@diorama/cli`. The `tinyscape` npm org is now claimed, and the bare `tinyscape` package name was free when checked.
+
+- Packages are `@tinyscape/*`, the command is `tinyscape`, the schema file is `tinyscape.schema.json`, and the suggested file pattern is `*.tinyscape.yaml`. The docs' editor URL variable is `TINYSCAPE_EDITOR_URL`.
+- **Saved browser data survives:** the autosave and UI-prefs keys moved to `tinyscape:*`, falling back to the old `isodiagrammer:*` keys when the new ones are missing. The IndexedDB database for local icon packs keeps its old name (`isodiagrammer`), because renaming it would mean copying every pack.
+- **URLs:** the repo becomes `colin-geo/tinyscape`, so the site moves to https://colin-geo.github.io/tinyscape/ (editor at `/tinyscape/app/`). GitHub redirects the repo and git remotes but not Pages, so share links to the old editor URL break unless a small `isodiagrammer` Pages repo redirects them (keeping the `#v1=…` fragment) and replaces the old service worker with one that unregisters itself. Both URLs are on the same origin, so autosaves carry over.

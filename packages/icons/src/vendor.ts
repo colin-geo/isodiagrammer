@@ -1,7 +1,7 @@
 /**
  * Turn a vendor's icon download into a pack (PLAN.md §8.3). AWS, Azure and Google Cloud
  * icons may be used in diagrams but not redistributed inside a tool, so instead of bundling
- * them, users convert their own official download: `isodiagram icons import aws <zip>`, or
+ * them, users convert their own official download: `tinyscape icons import aws <zip>`, or
  * an upload in the web app.
  *
  * Vendor layouts change between releases, so this works from file names rather than exact

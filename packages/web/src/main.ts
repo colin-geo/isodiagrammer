@@ -1,4 +1,4 @@
-import { registerFonts } from "@isodiagrammer/fonts/browser";
+import { registerFonts } from "@tinyscape/fonts/browser";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import "./app.css";

@@ -1,4 +1,4 @@
-import { textWidth } from "@isodiagrammer/core";
+import { textWidth } from "@tinyscape/core";
 import { expect, type Page, test } from "@playwright/test";
 
 const editor = (page: Page) => page.locator(".cm-content");

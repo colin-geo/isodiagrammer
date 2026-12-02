@@ -1,4 +1,4 @@
-# Isometric Diagrammer
+# Tinyscape
 
 Turn a YAML description of your infrastructure into a Cloudcraft-style **isometric diagram**, with automatic layout, fine-tuning with `at:` coordinates, and SVG/PNG export. Comes as a web editor (live preview, drag-and-drop that writes back to your YAML, autocomplete, export) and a CLI for docs and CI pipelines.
 
@@ -45,13 +45,13 @@ resources:
 
 Single-colour SVG icons are recoloured with the resource colour or `icon.color`; multi-colour icons keep their colours. Exported SVGs credit the packs they use in `<metadata>`. A pack can also be a `pack.json` with `{ name, version, license, attribution, homepage, icons: { id: { file, tags?, monochrome? } } }`.
 
-AWS, Azure and Google Cloud icons can be used in diagrams but not redistributed, so they aren't bundled: download them from the vendor and convert the zip with `isodiagram icons import`, or add it in the web editor's icon picker.
+AWS, Azure and Google Cloud icons can be used in diagrams but not redistributed, so they aren't bundled: download them from the vendor and convert the zip with `tinyscape icons import`, or add it in the web editor's icon picker.
 
-More in [`examples/`](examples/), and in the [docs](https://colin-geo.github.io/isodiagrammer/).
+More in [`examples/`](examples/), and in the [docs](https://colin-geo.github.io/tinyscape/).
 
 ## Web editor
 
-Try it at **https://colin-geo.github.io/isodiagrammer/app/**, or run it locally:
+Try it at **https://colin-geo.github.io/tinyscape/app/**, or run it locally:
 
 ```bash
 pnpm install
@@ -69,16 +69,16 @@ YAML on the left, live preview on the right. **Drag** things in the preview to f
 ## CLI
 
 ```bash
-isodiagram render arch.yaml -o arch.svg
-isodiagram render arch.yaml -o arch.png --scale 2 --theme blueprint   # light | dark | blueprint | mono
-isodiagram render arch.yaml -o arch.svg --watch
-isodiagram render arch.yaml -o arch.svg --no-embed-font   # smaller SVG; labels need Inter installed
-isodiagram validate arch.yaml                # exit 1 on errors; --format json for CI
-isodiagram freeze arch.yaml                  # write every computed position as at: (--stdout to preview)
-isodiagram render arch.yaml -o arch.svg --icon-pack acme=./icons   # add or override a pack
-isodiagram icons import auto ./Asset-Package.zip -o ./icons/aws     # your AWS/Azure/GCP download → pack
-isodiagram icons list builtin:kubernetes --search pod               # find icon ids
-isodiagram schema > isodiagram.schema.json   # editor autocomplete
+tinyscape render arch.yaml -o arch.svg
+tinyscape render arch.yaml -o arch.png --scale 2 --theme blueprint   # light | dark | blueprint | mono
+tinyscape render arch.yaml -o arch.svg --watch
+tinyscape render arch.yaml -o arch.svg --no-embed-font   # smaller SVG; labels need Inter installed
+tinyscape validate arch.yaml                # exit 1 on errors; --format json for CI
+tinyscape freeze arch.yaml                  # write every computed position as at: (--stdout to preview)
+tinyscape render arch.yaml -o arch.svg --icon-pack acme=./icons   # add or override a pack
+tinyscape icons import auto ./Asset-Package.zip -o ./icons/aws     # your AWS/Azure/GCP download → pack
+tinyscape icons list builtin:kubernetes --search pod               # find icon ids
+tinyscape schema > tinyscape.schema.json   # editor autocomplete
 ```
 
 Until the package is published, run it from a checkout with `node packages/cli/src/main.ts …` (Node ≥ 23.6 runs the TypeScript directly).
@@ -86,7 +86,7 @@ Until the package is published, run it from a checkout with `node packages/cli/s
 **Editor autocomplete:** with the VS Code YAML extension, add to `settings.json`:
 
 ```json
-"yaml.schemas": { "./isodiagram.schema.json": "*.iso.yaml" }
+"yaml.schemas": { "./tinyscape.schema.json": "*.tinyscape.yaml" }
 ```
 
 Labels are drawn in [Inter](https://rsms.me/inter/) (SIL OFL), which ships with the tool. Layout uses its exact metrics, PNGs are rendered with the bundled copy, and SVG exports embed the weights they use, so labels fit their boxes everywhere.
@@ -95,7 +95,7 @@ Problems are reported with stable codes. See [docs/diagnostics.md](docs/diagnost
 
 ## Docs
 
-The [docs site](https://colin-geo.github.io/isodiagrammer/) (`packages/docs`, VitePress) has guides, a DSL reference generated from the schema, the built-in types and the examples. Every diagram in it is rendered by the engine at build time.
+The [docs site](https://colin-geo.github.io/tinyscape/) (`packages/docs`, VitePress) has guides, a DSL reference generated from the schema, the built-in types and the examples. Every diagram in it is rendered by the engine at build time.
 
 ```bash
 pnpm docs:dev     # http://localhost:5174
@@ -121,9 +121,9 @@ pnpm e2e         # Playwright end-to-end tests (CHROMIUM_PATH=/usr/bin/chromium 
 |---|---|
 | `packages/core` | Framework-free engine: parse → resolve → layout → scene → SVG, plus YAML edit operations |
 | `packages/core/src/__golden__` | Committed SVG/diagnostic snapshots of every example: review changes in diffs |
-| `packages/icons` | Icon pack format and loaders, plus the bundled packs (`pnpm --filter @isodiagrammer/icons build:packs` regenerates them from the pinned upstream packages) |
-| `packages/fonts` | The label font (Inter): WOFF2 for browsers, TTF for resvg. `pnpm --filter @isodiagrammer/fonts build:fonts` regenerates them, and the engine's metrics table (`core/src/text/metrics.ts`), from the pinned `@fontsource/inter` |
-| `packages/cli` | The `isodiagram` command |
+| `packages/icons` | Icon pack format and loaders, plus the bundled packs (`pnpm --filter @tinyscape/icons build:packs` regenerates them from the pinned upstream packages) |
+| `packages/fonts` | The label font (Inter): WOFF2 for browsers, TTF for resvg. `pnpm --filter @tinyscape/fonts build:fonts` regenerates them, and the engine's metrics table (`core/src/text/metrics.ts`), from the pinned `@fontsource/inter` |
+| `packages/cli` | The `tinyscape` command |
 | `packages/web` | The web editor (Svelte 5 + Vite) |
 | `packages/docs` | The docs site (VitePress); the DSL reference, types and examples pages are generated by `scripts/generate.ts` |
 | `examples/` | Example diagrams (also the golden-test fixtures) |

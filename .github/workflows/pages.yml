@@ -1,4 +1,4 @@
-# The docs at /isodiagrammer/ and the web editor at /isodiagrammer/app/, as one Pages site.
+# The docs at /tinyscape/ and the web editor at /tinyscape/app/, as one Pages site.
 name: Pages
 
 on:
@@ -29,11 +29,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm docs:build
         env:
-          DOCS_BASE: /isodiagrammer/
-          ISODIAGRAM_EDITOR_URL: https://colin-geo.github.io/isodiagrammer/app/
+          DOCS_BASE: /tinyscape/
+          TINYSCAPE_EDITOR_URL: https://colin-geo.github.io/tinyscape/app/
       - run: pnpm build
         env:
-          EDITOR_BASE: /isodiagrammer/app/
+          EDITOR_BASE: /tinyscape/app/
       - name: Assemble the site
         run: |
           mkdir site

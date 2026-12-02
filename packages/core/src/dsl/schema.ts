@@ -355,6 +355,6 @@ export type NotePanelName = z.infer<typeof NotePanel>;
 export function dslJsonSchema(): object {
   return {
     ...z.toJSONSchema(DiagramDsl, { target: "draft-7", io: "input" }),
-    title: "Isometric Diagrammer DSL v1",
+    title: "Tinyscape DSL v1",
   };
 }

@@ -22,7 +22,7 @@ export type EditOp =
   | { kind: "move"; id: string; at: Vec2; parent?: string | null }
   | { kind: "unpin"; id: string }
   | { kind: "resize"; id: string; size: Vec2 }
-  /** Pin many nodes at once ("Pin all" / `isodiagram freeze`). */
+  /** Pin many nodes at once ("Pin all" / `tinyscape freeze`). */
   | { kind: "pinAll"; nodes: readonly { id: string; at: Vec2 }[] }
   /** Declare an icon pack under icons.packs (no-op if `name` is already declared). */
   | { kind: "addPack"; name: string; src: string }

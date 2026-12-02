@@ -1,4 +1,4 @@
-import { dslJsonSchema } from "@isodiagrammer/core";
+import { dslJsonSchema } from "@tinyscape/core";
 import { describe, expect, test } from "vitest";
 import { anchorFor, type JsonSchema, referenceMarkdown, referenceSections } from "./reference.ts";
 

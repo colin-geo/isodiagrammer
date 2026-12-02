@@ -22,7 +22,7 @@ import {
   type Vec2,
   worldToScreen,
   worldVecToScreen,
-} from "@isodiagrammer/core";
+} from "@tinyscape/core";
 import { onDestroy, onMount } from "svelte";
 import {
   computeDrop,

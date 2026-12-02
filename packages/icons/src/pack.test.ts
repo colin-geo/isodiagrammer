@@ -1,4 +1,4 @@
-import { compile } from "@isodiagrammer/core";
+import { compile } from "@tinyscape/core";
 import { describe, expect, test } from "vitest";
 import { BUNDLED_PACKS, bundledPack } from "./bundled.ts";
 import { BUNDLED_INFO } from "./bundled-info.ts";

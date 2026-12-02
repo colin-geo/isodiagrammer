@@ -1,4 +1,4 @@
-import type { LayoutInfo, NodeInfo } from "@isodiagrammer/core";
+import type { LayoutInfo, NodeInfo } from "@tinyscape/core";
 import { describe, expect, test } from "vitest";
 import { cellInfo, compass, fmtVec } from "./guides.ts";
 

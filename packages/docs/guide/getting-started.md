@@ -1,11 +1,11 @@
 # Getting started
 
-Isometric Diagrammer turns a YAML description of your infrastructure into an isometric diagram. You write what exists and what talks to what; the engine places everything, routes the links around the boxes and draws it. When the automatic layout isn't quite what you want, you pin things where they should go.
+Tinyscape turns a YAML description of your infrastructure into an isometric diagram. You write what exists and what talks to what; the engine places everything, routes the links around the boxes and draws it. When the automatic layout isn't quite what you want, you pin things where they should go.
 
 It comes in two parts that share one engine, so a diagram looks the same in both:
 
-- **[The web editor](https://colin-geo.github.io/isodiagrammer/app/)**: YAML on the left, a live preview on the right, with autocomplete, drag-and-drop, icon picker and export. Nothing is uploaded; your work stays in the browser.
-- **The CLI** (`isodiagram`): renders, validates and pins diagrams from the command line, for docs builds and CI.
+- **[The web editor](https://colin-geo.github.io/tinyscape/app/)**: YAML on the left, a live preview on the right, with autocomplete, drag-and-drop, icon picker and export. Nothing is uploaded; your work stays in the browser.
+- **The CLI** (`tinyscape`): renders, validates and pins diagrams from the command line, for docs builds and CI.
 
 ## Your first diagram
 

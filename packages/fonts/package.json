@@ -1,9 +1,9 @@
 {
-  "name": "@isodiagrammer/fonts",
+  "name": "@tinyscape/fonts",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The bundled label font (Inter) for Isometric Diagrammer: files, metadata and embedding",
+  "description": "The bundled label font (Inter) for Tinyscape: files, metadata and embedding",
   "exports": {
     ".": "./src/index.ts",
     "./node": "./src/node.ts",
@@ -15,7 +15,7 @@
     "build:fonts": "node scripts/build-fonts.ts"
   },
   "dependencies": {
-    "@isodiagrammer/core": "workspace:*"
+    "@tinyscape/core": "workspace:*"
   },
   "devDependencies": {
     "@fontsource/inter": "5.3.0",

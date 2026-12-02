@@ -1,5 +1,5 @@
 /**
- * @isodiagrammer/fonts: the label font. The engine measures labels with Inter's metrics
+ * @tinyscape/fonts: the label font. The engine measures labels with Inter's metrics
  * (core/src/text/metrics.ts, generated from these same files by scripts/build-fonts.ts), so
  * every renderer must draw with these files for labels to fit their boxes.
  */

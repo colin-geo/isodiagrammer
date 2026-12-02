@@ -3,8 +3,8 @@
  * Credits (PLAN.md §8.3): licences and attribution for the bundled icon packs, packs
  * uploaded in this browser, and the open-source libraries the app is built on.
  */
-import type { IconPackInfo } from "@isodiagrammer/core";
-import { FONT_INFO } from "@isodiagrammer/fonts";
+import type { IconPackInfo } from "@tinyscape/core";
+import { FONT_INFO } from "@tinyscape/fonts";
 import { type LocalPackMeta, listLocalPacks } from "./local-packs.ts";
 import { BUNDLED_SOURCES } from "./packs.ts";
 

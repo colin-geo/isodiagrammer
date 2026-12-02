@@ -2,7 +2,7 @@
  * Browser access to the bundled font: register it for the page (the live preview draws with
  * the page's fonts), and load it as data for embedding in exports.
  */
-import type { FontFaceData } from "@isodiagrammer/core";
+import type { FontFaceData } from "@tinyscape/core";
 import { FACES } from "./faces.ts";
 import { FONT_FAMILY, type FontFaceInfo } from "./index.ts";
 

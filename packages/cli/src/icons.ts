@@ -4,7 +4,7 @@
  */
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { type IconProvider, imageIcon, mimeForPath } from "@isodiagrammer/core";
+import { type IconProvider, imageIcon, mimeForPath } from "@tinyscape/core";
 import {
   bundledPack,
   iconFromFile,
@@ -12,7 +12,7 @@ import {
   manifestPack,
   packFromFiles,
   parseManifest,
-} from "@isodiagrammer/icons";
+} from "@tinyscape/icons";
 
 async function fetchBytes(url: string | URL): Promise<Uint8Array | undefined> {
   const res = await fetch(url);

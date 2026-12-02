@@ -48,7 +48,7 @@ A pack can also be:
 
 Exported SVGs credit the packs they use in their `<metadata>`.
 
-To find an id, use the web editor's **Icons** picker (it searches names and tags, and declares the pack for you), or `isodiagram icons list builtin:fontawesome-free --search cart`.
+To find an id, use the web editor's **Icons** picker (it searches names and tags, and declares the pack for you), or `tinyscape icons list builtin:fontawesome-free --search cart`.
 
 ## Other icon references
 
@@ -108,7 +108,7 @@ Vendor icons can be used in diagrams but not redistributed, so they aren't bundl
 Then either add the zip in the web editor's icon picker (**Add zip…**; it stays in your browser and is used as `local:<name>`), or convert it into a pack folder with the CLI:
 
 ```sh
-isodiagram icons import auto ./Asset-Package.zip -o ./icons/aws
+tinyscape icons import auto ./Asset-Package.zip -o ./icons/aws
 ```
 
 and declare it: `aws: ./icons/aws`. Ids follow the vendor's names, for example `aws:service/ec2`, `azure:compute/virtual-machine` or `gcp:bigquery`.

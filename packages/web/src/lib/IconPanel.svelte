@@ -5,8 +5,8 @@
  * resource, or inserts its reference at the editor cursor; tiles can also be dragged onto a
  * resource in the preview. The pack is declared under icons.packs in the same edit.
  */
-import { type LoadedIcon, scopeIconIds } from "@isodiagrammer/core";
-import type { IconEntry, ListablePack } from "@isodiagrammer/icons";
+import { type LoadedIcon, scopeIconIds } from "@tinyscape/core";
+import type { IconEntry, ListablePack } from "@tinyscape/icons";
 import {
   deleteLocalPack,
   type LocalPackMeta,
