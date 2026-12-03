@@ -1,3 +1,27 @@
+/* Tinyscape clay (PLAN.md §26). brand-3 is the solid button background (white text). */
+:root {
+  --vp-c-brand-1: #b9472a;
+  --vp-c-brand-2: #9c3a21;
+  --vp-c-brand-3: #b9472a;
+  --vp-c-brand-soft: rgb(212 96 58 / 0.14);
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #d4603a 30%, #3b82f6);
+  --vp-home-hero-image-background-image: linear-gradient(-45deg, #f0916b 50%, #93c5fd 50%);
+  --vp-home-hero-image-filter: blur(44px);
+}
+.dark {
+  --vp-c-brand-1: #f0916b;
+  --vp-c-brand-2: #e8794f;
+  --vp-c-brand-3: #b9472a;
+  --vp-c-brand-soft: rgb(232 121 79 / 0.16);
+  --vp-home-hero-image-background-image: linear-gradient(-45deg, #a8452a 50%, #1d4ed8 50%);
+  --vp-home-hero-image-filter: blur(56px);
+}
+.VPHero .image-src {
+  max-width: 280px;
+  max-height: 280px;
+}
+
 /* Rendered diagrams: the SVGs carry their own background, so give them a frame. */
 .diagram {
   margin: 16px 0;

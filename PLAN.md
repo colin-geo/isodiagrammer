@@ -376,7 +376,7 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 - Drag-to-link, and custom link routes with draggable joints (`via` waypoints) (§22).
 - Resource label size and side (`labelSize`, `labelSide`); ground labels centred (§23).
 - Canvas guides: axes/flow compass and cursor coordinates (§24).
-- Rename to Tinyscape (§25), then an identity around the name.
+- Rename to Tinyscape (§25), and an identity around the name (§26).
 - npm publish via Changesets, landing page, Tiny Tool Town submission.
 
 ---
@@ -757,3 +757,26 @@ Two editor-only aids for writing positions by hand. They're drawn by the preview
 - Packages are `@tinyscape/*`, the command is `tinyscape`, the schema file is `tinyscape.schema.json`, and the suggested file pattern is `*.tinyscape.yaml`. The docs' editor URL variable is `TINYSCAPE_EDITOR_URL`.
 - **Saved browser data survives:** the autosave and UI-prefs keys moved to `tinyscape:*`, falling back to the old `isodiagrammer:*` keys when the new ones are missing. The IndexedDB database for local icon packs keeps its old name (`isodiagrammer`), because renaming it would mean copying every pack.
 - **URLs:** the repo becomes `colin-geo/tinyscape`, so the site moves to https://colin-geo.github.io/tinyscape/ (editor at `/tinyscape/app/`). GitHub redirects the repo and git remotes but not Pages, so share links to the old editor URL break unless a small `isodiagrammer` Pages repo redirects them (keeping the `#v1=…` fragment) and replaces the old service worker with one that unregisters itself. Both URLs are on the same origin, so autosaves carry over.
+
+## 26. Identity (2026-12-02)
+
+**Tagline:** "Your infrastructure, in miniature." It's the docs hero text and the README's first line. The plain description ("isometric infrastructure diagrams from YAML") stays in the manifest, the CLI help and metadata.
+
+**Logo** (`web/public/favicon.svg`, copied to `docs/public/`): a sand-coloured base 3 cells square, with a tall clay tower on the left and a short blue block on the right, drawn in the engine's 2:1 isometric projection (top light, left mid, right dark). The blocks stand side by side rather than one in front of the other, so they stay distinct at 16 px. The blue is the default resource colour, which ties the mark to the diagrams; clay is the brand. After changing it, re-run `node packages/web/scripts/app-icons.ts` (tiles are now cream `#fdf4ee`).
+
+**Palette (clay):**
+
+| Token | Hex | Use |
+|---|---|---|
+| clay-50 | `#fdf4ee` | icon tiles, PWA splash |
+| clay-300 | `#f0916b` | logo top; docs links in dark |
+| clay-400 | `#e8794f` | editor accent in dark (with dark ink `#1a0f0a`) |
+| clay-500 | `#d4603a` | logo left face |
+| clay-600 | `#b9472a` | accent in light; solid buttons; `theme-color` |
+| clay-700 | `#9c3a21` | hover |
+
+Clay-600 on white is 5.25:1, and white on it the same, so it passes AA for text and buttons. In dark mode the editor uses the lighter clay-400 with dark ink rather than white text, because white on clay-400 is too low-contrast. Diagram themes are unchanged: the brand colour is for the chrome, not the diagrams.
+
+**Where it's applied:** editor accent (selection, handles, drag feedback, toggles) and editor selection colour via `app.css` tokens; docs brand colours, the hero's clay-to-blue name gradient, and a blurred clay/blue glow behind the hero logo (`.vitepress/theme/style.css`); PWA icons and manifest colours; README header.
+
+**Not done:** an Open Graph / social card image for the landing page, and a CLI help banner.
