@@ -377,7 +377,7 @@ Each milestone ends with something usable. The three riskiest pieces are spiked 
 - Resource label size and side (`labelSize`, `labelSide`); ground labels centred (§23).
 - Canvas guides: axes/flow compass and cursor coordinates (§24).
 - Rename to Tinyscape (§25), and an identity around the name (§26).
-- npm publish via Changesets, landing page, Tiny Tool Town submission.
+- npm publish via Changesets (§27: set up, first publish pending), landing page with a social card, Tiny Tool Town submission.
 
 ---
 
@@ -779,4 +779,20 @@ Clay-600 on white is 5.25:1, and white on it the same, so it passes AA for text 
 
 **Where it's applied:** editor accent (selection, handles, drag feedback, toggles) and editor selection colour via `app.css` tokens; docs brand colours, the hero's clay-to-blue name gradient, and a blurred clay/blue glow behind the hero logo (`.vitepress/theme/style.css`); PWA icons and manifest colours; README header.
 
-**Not done:** an Open Graph / social card image for the landing page, and a CLI help banner.
+**Not done:** a CLI help banner. (The social card came with the release work, §27.)
+
+## 27. Release setup (2026-12-03)
+
+**What's published:** `@tinyscape/core`, `@tinyscape/icons`, `@tinyscape/fonts`, and the CLI as the unscoped `tinyscape` (so `npx tinyscape` works; the `@tinyscape` org holds the rest). `web` and `docs` stay private. All four version together (Changesets `fixed`), starting at 0.1.0.
+
+**Build for npm only:** Node won't strip types from files under `node_modules`, so the published packages can't ship `.ts`. Each has a `tsconfig.build.json` (`rewriteRelativeImportExtensions`, `outDir: dist`, tests excluded), and `pnpm build:packages` builds them in dependency order. While building, `paths` maps the sibling packages to their `dist/*.d.ts`, because their workspace `exports` point at `src/*.ts`, which would otherwise be pulled in under the wrong `rootDir`. In the workspace nothing changes: `exports` still point at `src/`, and each package's `publishConfig.exports`/`bin` swap in `dist/` when pnpm packs. `dist/` sits one level below the package like `src/`, so the `../files/` and `../packs/` paths work unchanged.
+- The emitted `.d.ts` files keep `./x.ts` specifiers; TypeScript resolves those to the `.d.ts` (checked with a `nodenext` consumer project).
+- **Node 22.12+:** the CLI no longer uses `import.meta.main` (Node 24.2+); it compares `realpath(argv[1])` with its own file. Node 22 itself isn't tested locally; the CI `package` job is what checks it.
+- pnpm copies the root `LICENSE` into a package that has none, but treated fonts' `files/LICENSE-Inter.txt` as one, so fonts has its own `LICENSE`.
+- Core's `VERSION` constant can't read `package.json` (no Node APIs), so `pnpm version-packages` runs `scripts/sync-version.ts` after `changeset version`, and `version.test.ts` fails if they differ.
+
+**Changesets** (v3, `.changeset/config.json`): `pnpm changeset` describes a change. `.github/workflows/release.yml` runs on every push to `main`: with pending changesets it opens or updates a "Release" PR (versions, changelogs, VERSION); otherwise `pnpm release` builds and runs `changeset publish`, which publishes any version not yet on npm, with provenance. So the first release (0.1.0, already in the manifests) needs no changeset. Without an `NPM_TOKEN` secret the job skips publishing with a notice instead of failing. Once the packages exist, npm trusted publishing (OIDC) can replace the token.
+
+**CI `package` job:** builds and packs the four packages, installs the tarballs into an empty project with npm, and runs `--help`, `validate`, and SVG and PNG renders on Node 22.12 and 24. Locally the same steps passed on Node 24, including lazily loaded icon packs and PNG labels in Inter.
+
+**Docs:** install instructions in the CLI guide, getting started and README; READMEs for each npm page. `generate.ts` also renders `generated/social.png` (1200×630: logo, name, tagline, and an engine-drawn diagram nested inline so resvg uses the bundled Inter for its labels; as an `<image>` the labels were missing). With `TINYSCAPE_SITE_URL` set (the Pages workflow does), the docs carry Open Graph and Twitter card tags pointing at it.

@@ -22,11 +22,11 @@ pnpm docs:build                  # generates + builds docs; fails if any docs di
 node packages/cli/src/main.ts render examples/showcase.yaml -o /tmp/out.svg   # run the CLI
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, test:run, docs:build, and e2e as a separate job.
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, test:run, docs:build, e2e as a separate job, and a `package` job that installs the packed tarballs and runs the CLI on Node 22.12 and 24. Releases use Changesets: `pnpm changeset` to describe a change; `.github/workflows/release.yml` opens the release PR and publishes.
 
 ## Architecture
 
-Dependency direction: `core` ← `icons` / `fonts` ← `cli` / `web` ← `docs`. `core` never imports from the others. Packages export their `src/*.ts` directly (no build output).
+Dependency direction: `core` ← `icons` / `fonts` ← `cli` / `web` ← `docs`. `core` never imports from the others. In the workspace, packages export their `src/*.ts` directly (no build step). Only for npm, `pnpm build:packages` compiles core, icons, fonts and cli (published as `tinyscape`) to `dist/`, and each package's `publishConfig` points the published `exports`/`bin` there (PLAN.md §27).
 
 **Core pipeline** (`packages/core/src/compile.ts` is the entry point): `parse/` (YAML → value + `SourceMap` of path → text range) → `dsl/schema.ts` (Zod validation) → `resolve/` (defaults, catalogue types, icon refs, group tree, semantic checks → `Model`) → `layout/place.ts` (ELK auto-layout plus pinned `at:` positions on an integer grid) → `layout/route.ts` (obstacle-avoiding link routes) → `scene/` (isometric projection in `iso.ts`, draw-order `depth.ts`, labels, notes, themes) → `render/svg.ts` (scene → self-contained SVG string). `edit/` holds the edit operations.
 

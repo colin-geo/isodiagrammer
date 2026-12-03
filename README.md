@@ -4,7 +4,7 @@
 
 **Your infrastructure, in miniature.** Turn a YAML description of your infrastructure into a Cloudcraft-style **isometric diagram**, with automatic layout, fine-tuning with `at:` coordinates, and SVG/PNG export. Comes as a web editor (live preview, drag-and-drop that writes back to your YAML, autocomplete, export) and a CLI for docs and CI pipelines.
 
-> **Status:** early development: milestones M0–M5 done (engine, CLI, web editor with drag-and-drop, obstacle-avoiding link routing, icon packs). See [PLAN.md](PLAN.md) for the design and roadmap.
+> **Status:** milestones M0–M5 done (engine, CLI, web editor with drag-and-drop, obstacle-avoiding link routing, icon packs); M6 (polish and publish) is close to done. See [PLAN.md](PLAN.md) for the design and roadmap.
 
 ```yaml
 version: 1
@@ -69,6 +69,8 @@ YAML on the left, live preview on the right. **Drag** things in the preview to f
 **Icons** opens a searchable icon picker. Click an icon to set it on the selected resource (or insert it at the cursor), or drag it onto a resource in the preview; the pack is declared under `icons.packs` for you, in the same undo step. **Add zip…** / **Add folder…** store your own packs in the browser (used as `local:<name>`), including vendor downloads, which are converted automatically. Licences for the bundled packs and libraries are under Help → Credits.
 
 ## CLI
+
+Node 22.12 or later: `npm install -g tinyscape`, or `npx tinyscape …` without installing.
 
 ```bash
 tinyscape render arch.yaml -o arch.svg

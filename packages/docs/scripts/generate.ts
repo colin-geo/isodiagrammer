@@ -8,7 +8,8 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { nodeIconProvider } from "@tinyscape/cli/icons";
+import { Resvg } from "@resvg/resvg-js";
+import { nodeIconProvider } from "tinyscape/icons";
 import {
   CATALOG,
   type CompileOptions,
@@ -19,7 +20,8 @@ import {
   THEME_NAMES,
   type ThemeName,
 } from "@tinyscape/core";
-import { embeddableFonts } from "@tinyscape/fonts/node";
+import { FONT_FAMILY } from "@tinyscape/fonts";
+import { embeddableFonts, ttfFiles } from "@tinyscape/fonts/node";
 import { encodeShare } from "@tinyscape/web/share";
 import { diagramBlocks, diagramFile } from "../src/diagrams.ts";
 import { type JsonSchema, referenceMarkdown } from "../src/reference.ts";
@@ -49,7 +51,7 @@ async function render(
   return result.svg ? embedFonts(result.svg, await embeddableFonts()) : "";
 }
 
-async function emit(path: string, content: string): Promise<void> {
+async function emit(path: string, content: string | Uint8Array): Promise<void> {
   const file = join(root, path);
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, content);
@@ -185,6 +187,52 @@ await emit("reference/dsl.md", referenceMarkdown(dslJsonSchema() as JsonSchema))
       await emit(`public/${diagramFile(block)}`, svg);
     }
   }
+}
+
+// ---- social card (og:image) -----------------------------------------------------------
+{
+  const logo = (await readFile(join(publicDir, "favicon.svg"), "utf8"))
+    .replace(/^<svg[^>]*>/, "")
+    .replace(/<\/svg>\s*$/, "")
+    .replace(/<title>.*?<\/title>/, "");
+  const sample = [
+    "version: 1",
+    "resources:",
+    "  users: { type: user, label: Customers }",
+    "  lb: { type: loadbalancer, label: Load balancer }",
+    "  web: { type: server, label: Web }",
+    "  db: { type: database, label: Orders }",
+    "  cache: { type: cache, label: Sessions }",
+    "links:",
+    "  - users -> lb",
+    "  - lb -> web",
+    "  - web -> db",
+    "  - web -> cache",
+  ].join("\n");
+  // Nested inline (not as an <image>), so resvg draws its labels with the font database below.
+  const { svg = "" } = await compile(sample, { icons: nodeIconProvider(root), ids: false });
+  const diagram = svg.replace(
+    /^<svg([^>]*?) width="[^"]*" height="[^"]*"/,
+    '<svg$1 x="612" y="84" width="512" height="414"',
+  );
+  const text = (y: number, size: number, weight: number, fill: string, s: string) =>
+    `<text x="72" y="${y}" font-family="Inter" font-size="${size}" font-weight="${weight}" fill="${fill}">${s}</text>`;
+  const card = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#fdf4ee"/>
+<g transform="translate(64 72) scale(4.5)">${logo}</g>
+${text(326, 84, 700, "#0f172a", "Tinyscape")}
+${text(392, 40, 600, "#b9472a", "Your infrastructure,")}
+${text(442, 40, 600, "#b9472a", "in miniature.")}
+${text(548, 24, 500, "#64748b", "Isometric diagrams from YAML · web editor + CLI")}
+<rect x="600" y="72" width="536" height="438" rx="20" fill="#f8fafc" stroke="#f1dccd" stroke-width="2"/>
+${diagram}
+</svg>`;
+  const png = new Resvg(card, {
+    font: { fontFiles: ttfFiles(), loadSystemFonts: false, defaultFontFamily: FONT_FAMILY },
+  })
+    .render()
+    .asPng();
+  await emit("public/generated/social.png", png);
 }
 
 if (problems.length) {

@@ -1,13 +1,46 @@
 {
   "name": "@tinyscape/core",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
+  "description": "The Tinyscape engine: YAML to isometric infrastructure diagrams (SVG), with layout, routing and comment-preserving edits. No DOM or Node APIs.",
+  "keywords": [
+    "diagram",
+    "isometric",
+    "infrastructure",
+    "architecture",
+    "yaml",
+    "svg"
+  ],
+  "license": "MIT",
+  "author": "Colin Henderson",
+  "homepage": "https://colin-geo.github.io/tinyscape/",
+  "bugs": "https://github.com/colin-geo/tinyscape/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/colin-geo/tinyscape.git",
+    "directory": "packages/core"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
   "exports": {
     ".": "./src/index.ts"
   },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "elkjs": "^0.12.2",

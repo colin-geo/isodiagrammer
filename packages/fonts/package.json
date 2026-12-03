@@ -1,18 +1,57 @@
 {
   "name": "@tinyscape/fonts",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "type": "module",
   "description": "The bundled label font (Inter) for Tinyscape: files, metadata and embedding",
+  "keywords": [
+    "tinyscape",
+    "font",
+    "inter"
+  ],
+  "license": "MIT",
+  "author": "Colin Henderson",
+  "homepage": "https://colin-geo.github.io/tinyscape/",
+  "bugs": "https://github.com/colin-geo/tinyscape/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/colin-geo/tinyscape.git",
+    "directory": "packages/fonts"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./node": "./src/node.ts",
     "./browser": "./src/browser.ts",
     "./files/*": "./files/*"
   },
+  "files": [
+    "dist",
+    "files"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./node": {
+        "types": "./dist/node.d.ts",
+        "default": "./dist/node.js"
+      },
+      "./browser": {
+        "types": "./dist/browser.d.ts",
+        "default": "./dist/browser.js"
+      },
+      "./files/*": "./files/*"
+    }
+  },
   "scripts": {
     "typecheck": "tsc -p .",
-    "build:fonts": "node scripts/build-fonts.ts"
+    "build:fonts": "node scripts/build-fonts.ts",
+    "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "@tinyscape/core": "workspace:*"

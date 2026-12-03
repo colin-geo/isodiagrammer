@@ -1,17 +1,55 @@
 {
-  "name": "@tinyscape/cli",
+  "name": "tinyscape",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
+  "description": "Isometric infrastructure diagrams from YAML: render SVG/PNG, validate and freeze layouts from the command line.",
+  "keywords": [
+    "diagram",
+    "isometric",
+    "infrastructure",
+    "architecture",
+    "yaml",
+    "svg",
+    "png",
+    "cli",
+    "diagrams-as-code"
+  ],
+  "license": "MIT",
+  "author": "Colin Henderson",
+  "homepage": "https://colin-geo.github.io/tinyscape/",
+  "bugs": "https://github.com/colin-geo/tinyscape/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/colin-geo/tinyscape.git",
+    "directory": "packages/cli"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
   "exports": {
     "./icons": "./src/icons.ts"
   },
-  "description": "Render Tinyscape YAML to SVG/PNG from the command line",
   "bin": {
     "tinyscape": "./src/main.ts"
   },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./icons": {
+        "types": "./dist/icons.d.ts",
+        "default": "./dist/icons.js"
+      }
+    },
+    "bin": {
+      "tinyscape": "./dist/main.js"
+    }
+  },
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "@tinyscape/core": "workspace:*",

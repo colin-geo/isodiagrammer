@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /** `tinyscape` — render, validate and inspect diagrams (PLAN.md §9.1). */
-import { watch } from "node:fs";
+import { realpathSync, watch } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   applyChanges,
@@ -244,7 +245,16 @@ function printDiagnostics(file: string, result: CompileResult, _text: string) {
 const out = (s: string) => process.stdout.write(`${s}\n`);
 const err = (s: string) => process.stderr.write(`${s}\n`);
 
-if (import.meta.main) {
+/** Run only as the entry point (not when imported by tests). import.meta.main needs Node 24.2. */
+function isMain(): boolean {
+  try {
+    return realpathSync(process.argv[1] ?? "") === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+
+if (isMain()) {
   main(process.argv.slice(2)).then(
     (code) => process.exit(code),
     (e: Error) => {
