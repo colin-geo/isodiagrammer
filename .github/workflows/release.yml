@@ -33,16 +33,16 @@ jobs:
           if [ -n "$NPM_TOKEN" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
           else echo "::notice::NPM_TOKEN isn't set, so nothing is published."; fi
       - if: steps.token.outputs.ready == 'true'
-        uses: changesets/action@v1
+        # v2 is the one for Changesets CLI v3: it finds what was published through the CLI's
+        # output file (CHANGESETS_OUTPUT, inherited by `pnpm release`), then pushes the git tags
+        # and creates GitHub releases. v1 parsed stdout, which v3 no longer matches.
+        uses: changesets/action@v2
         with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: Release
-          commit: "chore: release"
+          version-script: pnpm version-packages
+          publish-script: pnpm release
+          pr-title: Release
+          commit-message: "chore: release"
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # changesets/action reads NPM_TOKEN; without it, it switches to trusted publishing (OIDC),
-          # which only works once each package exists and has it configured on npmjs.com.
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # npm auth comes from setup-node's .npmrc (registry-url above), which reads this.
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
