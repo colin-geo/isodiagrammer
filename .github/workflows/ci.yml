@@ -39,3 +39,37 @@ jobs:
         with:
           name: playwright-results
           path: packages/web/test-results
+
+  # The published packages, as npm users get them: build, pack, install the tarballs into an
+  # empty project, and run the CLI on the oldest supported Node and the current LTS.
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22.12, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: |
+          for p in core icons fonts cli; do
+            (cd packages/$p && pnpm pack --pack-destination "$RUNNER_TEMP/tgz")
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install the tarballs and run the CLI
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir app && cd app && npm init -y > /dev/null
+          npm install ../tgz/*.tgz
+          npx tinyscape --help
+          npx tinyscape validate "$GITHUB_WORKSPACE/examples/checkout-platform.yaml"
+          npx tinyscape render "$GITHUB_WORKSPACE/examples/kubernetes.yaml" -o out.svg
+          npx tinyscape render "$GITHUB_WORKSPACE/examples/checkout-platform.yaml" -o out.png
+          test -s out.svg && test -s out.png

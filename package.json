@@ -16,10 +16,15 @@
     "build": "pnpm --filter @tinyscape/web build",
     "e2e": "pnpm --filter @tinyscape/web e2e",
     "docs:dev": "pnpm --filter @tinyscape/docs dev",
-    "docs:build": "pnpm --filter @tinyscape/docs build"
+    "docs:build": "pnpm --filter @tinyscape/docs build",
+    "build:packages": "pnpm --filter \"./packages/{core,fonts,icons,cli}\" build",
+    "changeset": "changeset",
+    "version-packages": "changeset version && node scripts/sync-version.ts && pnpm install --lockfile-only",
+    "release": "pnpm build:packages && changeset publish"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
+    "@changesets/cli": "^3.1.0",
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

@@ -1,19 +1,37 @@
-import { defineConfig } from "vitepress";
+import { defineConfig, type HeadConfig } from "vitepress";
 import { diagramPlugin } from "../src/diagrams.ts";
 
 /** Where the site is served from, e.g. /tinyscape/ on GitHub Pages. */
 const base = process.env.DOCS_BASE ?? "/";
 /** The hosted web editor, when there is one: adds "Open in the editor" links. */
 const editorUrl = process.env.TINYSCAPE_EDITOR_URL;
+/** The site's public URL (with base), for link previews: og:image must be absolute. */
+const siteUrl = process.env.TINYSCAPE_SITE_URL;
+const description = "Isometric infrastructure diagrams from YAML";
 
 export default defineConfig({
   title: "Tinyscape",
-  description: "Isometric infrastructure diagrams from YAML",
+  description,
   base,
   cleanUrls: true,
   lastUpdated: false,
   srcExclude: ["src/**", "scripts/**", "README.md"],
-  head: [["link", { rel: "icon", href: `${base}favicon.svg` }]],
+  head: [
+    ["link", { rel: "icon", href: `${base}favicon.svg` }],
+    ["meta", { name: "theme-color", content: "#b9472a" }],
+    ["meta", { property: "og:type", content: "website" }],
+    ["meta", { property: "og:title", content: "Tinyscape: your infrastructure, in miniature" }],
+    ["meta", { property: "og:description", content: description }],
+    ["meta", { name: "twitter:card", content: "summary_large_image" }],
+    ...(siteUrl
+      ? ([
+          ["meta", { property: "og:url", content: siteUrl }],
+          ["meta", { property: "og:image", content: `${siteUrl}generated/social.png` }],
+          ["meta", { property: "og:image:width", content: "1200" }],
+          ["meta", { property: "og:image:height", content: "630" }],
+        ] satisfies HeadConfig[])
+      : []),
+  ],
   markdown: {
     config: (md) => md.use(diagramPlugin(editorUrl)),
   },

@@ -2,9 +2,14 @@
 
 `tinyscape` renders and checks diagrams from the command line, for docs builds and CI. It uses the same engine as the web editor, so the output matches the preview.
 
-::: info
-Until the package is published, run it from a checkout of the repository with `node packages/cli/src/main.ts …` (Node 23.6 or later).
-:::
+## Install
+
+Node 22.12 or later:
+
+```sh
+npm install -g tinyscape     # or per project: npm install -D tinyscape
+npx tinyscape --help         # or run it without installing
+```
 
 ## render
 

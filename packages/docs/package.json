@@ -12,11 +12,12 @@
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
-    "@tinyscape/cli": "workspace:*",
+    "@resvg/resvg-js": "^2.6.2",
     "@tinyscape/core": "workspace:*",
     "@tinyscape/fonts": "workspace:*",
     "@tinyscape/web": "workspace:*",
     "@types/node": "^26.6.11",
+    "tinyscape": "workspace:*",
     "vitepress": "1.6.4"
   }
 }

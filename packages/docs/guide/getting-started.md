@@ -5,7 +5,7 @@ Tinyscape turns a YAML description of your infrastructure into an isometric diag
 It comes in two parts that share one engine, so a diagram looks the same in both:
 
 - **[The web editor](https://colin-geo.github.io/tinyscape/app/)**: YAML on the left, a live preview on the right, with autocomplete, drag-and-drop, icon picker and export. Nothing is uploaded; your work stays in the browser.
-- **The CLI** (`tinyscape`): renders, validates and pins diagrams from the command line, for docs builds and CI.
+- **The CLI** (`tinyscape`): renders, validates and pins diagrams from the command line, for docs builds and CI. Install it with `npm install -g tinyscape`, or run `npx tinyscape`; see [The CLI](./cli).
 
 ## Your first diagram
 
