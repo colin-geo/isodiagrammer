@@ -27,6 +27,8 @@ links:
   - { from: web, to: db, label: SQL, style: dashed }
 ```
 
+![The Tinyscape web editor: YAML on the left, the isometric diagram it describes on the right](https://raw.githubusercontent.com/colin-geo/tinyscape/main/docs/images/editor.png)
+
 ## Commands
 
 ```sh
