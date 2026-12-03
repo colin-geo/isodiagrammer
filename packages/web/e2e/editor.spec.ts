@@ -1,5 +1,5 @@
-import { textWidth } from "@tinyscape/core";
 import { expect, type Page, test } from "@playwright/test";
+import { textWidth } from "@tinyscape/core";
 
 const editor = (page: Page) => page.locator(".cm-content");
 const preview = (page: Page) => page.locator(".preview .content > svg:not(.overlay)");

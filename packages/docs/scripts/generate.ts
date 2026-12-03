@@ -9,7 +9,6 @@ import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
-import { nodeIconProvider } from "tinyscape/icons";
 import {
   CATALOG,
   type CompileOptions,
@@ -23,6 +22,7 @@ import {
 import { FONT_FAMILY } from "@tinyscape/fonts";
 import { embeddableFonts, ttfFiles } from "@tinyscape/fonts/node";
 import { encodeShare } from "@tinyscape/web/share";
+import { nodeIconProvider } from "tinyscape/icons";
 import { diagramBlocks, diagramFile } from "../src/diagrams.ts";
 import { type JsonSchema, referenceMarkdown } from "../src/reference.ts";
 

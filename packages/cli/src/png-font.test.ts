@@ -4,10 +4,10 @@
  * bounds of "II" alone are subtracted, leaving its advance width.
  */
 
+import { Resvg } from "@resvg/resvg-js";
 import { textWidth } from "@tinyscape/core";
 import { FONT_FAMILY } from "@tinyscape/fonts";
 import { ttfFiles } from "@tinyscape/fonts/node";
-import { Resvg } from "@resvg/resvg-js";
 import { describe, expect, test } from "vitest";
 
 const SIZE = 100;
