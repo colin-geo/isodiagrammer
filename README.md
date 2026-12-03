@@ -4,6 +4,8 @@
 
 **Your infrastructure, in miniature.** Turn a YAML description of your infrastructure into a Cloudcraft-style **isometric diagram**, with automatic layout, fine-tuning with `at:` coordinates, and SVG/PNG export. Comes as a web editor (live preview, drag-and-drop that writes back to your YAML, autocomplete, export) and a CLI for docs and CI pipelines.
 
+[![The Tinyscape web editor: the YAML below on the left, and the isometric diagram it describes on the right](docs/images/editor.png)](https://colin-geo.github.io/tinyscape/app/)
+
 > **Status:** milestones M0–M5 done (engine, CLI, web editor with drag-and-drop, obstacle-avoiding link routing, icon packs); M6 (polish and publish) is close to done. See [PLAN.md](PLAN.md) for the design and roadmap.
 
 ```yaml
